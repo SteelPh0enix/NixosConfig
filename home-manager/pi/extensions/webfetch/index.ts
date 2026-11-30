@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { AgentToolResult, ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 
@@ -25,12 +25,17 @@ const STRIP_ENV = ["AI_GATEWAY_API_KEY", "AI_GATEWAY_URL", "AI_GATEWAY_MODEL"];
 const MAX_CHARS_DEFAULT = 20000;
 const HTTP_TIMEOUT_MS = 20000;
 const BROWSER_TIMEOUT_MS = 90000;
+const CLOSE_TIMEOUT_MS = 30000;
+const DEFAULT_SCROLL_PX = 600;
+const PREVIEW_CHARS = 800;
+const VERSION_TIMEOUT_MS = 5000;
 
 const BOT_WALL = /making sure you're not a bot|oh noes!|just a moment|checking your browser|verify you are human|attention required|enable javascript|pardon our interruption|error code [0-9a-f]{12,}/i;
 
 interface FetchDetails {
   action: string;
   url?: string;
+  finalUrl?: string;
   status?: number;
   rendered?: boolean;
   chars?: number;
@@ -45,13 +50,33 @@ interface CliJson {
   error?: string;
   data?: {
     content?: string;
-    contentType?: string;
     status?: number;
     url?: string;
     finalUrl?: string;
-    truncated?: boolean;
-    origin?: string;
   };
+}
+
+type Format = "text" | "html" | "outline";
+type InteractAction = "goto" | "snapshot" | "click" | "fill" | "press" | "scroll" | "text" | "screenshot" | "close";
+
+interface FetchRequest {
+  url: string;
+  format: Format;
+  filter?: string;
+  waitFor?: string;
+  signal?: AbortSignal;
+}
+
+interface InteractParams {
+  action: InteractAction;
+  url?: string;
+  target?: string;
+  value?: string;
+  direction?: "up" | "down" | "left" | "right";
+  pixels?: number;
+  urls?: boolean;
+  full_page?: boolean;
+  max_chars?: number;
 }
 
 function profileDir(): string {
@@ -97,7 +122,7 @@ function realpath(path: string): string {
 let browserVersion: Promise<string | undefined> | undefined;
 
 function chromeMajor(browser: string): Promise<string | undefined> {
-  browserVersion ??= run(browser, ["--version"], { env: { ...process.env }, timeoutMs: 5000 })
+  browserVersion ??= run(browser, ["--version"], { env: { ...process.env }, timeoutMs: VERSION_TIMEOUT_MS })
     .then(({ stdout }) => /(?:Chrome|Chromium)[/\s]+(\d+)/.exec(stdout)?.[1])
     .catch(() => undefined);
   return browserVersion;
@@ -117,10 +142,12 @@ function childEnv(): Promise<NodeJS.ProcessEnv> {
     for (const key of STRIP_ENV) delete env[key];
     const browser = detectBrowser();
     if (browser) env.AGENT_BROWSER_EXECUTABLE_PATH = browser;
-    const version = env.AGENT_BROWSER_USER_AGENT ? undefined : browser ? await chromeMajor(browser) : undefined;
-    if (version) {
-      // Headless Chrome reports "HeadlessChrome/..." and bot-walls reject that outright.
-      env.AGENT_BROWSER_USER_AGENT = `Mozilla/5.0 (${platformToken()}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.0.0 Safari/537.36`;
+    if (!env.AGENT_BROWSER_USER_AGENT && browser) {
+      const version = await chromeMajor(browser);
+      if (version) {
+        // Headless Chrome reports "HeadlessChrome/..." and bot-walls reject that outright.
+        env.AGENT_BROWSER_USER_AGENT = `Mozilla/5.0 (${platformToken()}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0.0.0 Safari/537.36`;
+      }
     }
     if (!env.AGENT_BROWSER_IDLE_TIMEOUT_MS) env.AGENT_BROWSER_IDLE_TIMEOUT_MS = "120000";
     return env;
@@ -219,17 +246,17 @@ function readFlags(format: Format, filter?: string): string[] {
   return filter?.trim() ? [...flags, "--filter", filter.trim()] : flags;
 }
 
-async function fetchHttp(url: string, format: Format, filter: string | undefined, signal: AbortSignal | undefined) {
-  const data = await callJson(["read", url, ...readFlags(format, filter)], { timeoutMs: HTTP_TIMEOUT_MS, signal });
+async function fetchHttp(req: FetchRequest) {
+  const data = await callJson(["read", req.url, ...readFlags(req.format, req.filter)], { timeoutMs: HTTP_TIMEOUT_MS, signal: req.signal });
   return { data, rendered: false };
 }
 
-async function fetchRendered(url: string, format: Format, filter: string | undefined, waitFor: string | undefined, signal: AbortSignal | undefined) {
-  await callCli(["open", url], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-  if (waitFor?.trim()) {
-    await callCli(["wait", "--text", waitFor.trim()], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+async function fetchRendered(req: FetchRequest) {
+  await callCli(["open", req.url], { timeoutMs: BROWSER_TIMEOUT_MS, signal: req.signal });
+  if (req.waitFor?.trim()) {
+    await callCli(["wait", "--text", req.waitFor.trim()], { timeoutMs: BROWSER_TIMEOUT_MS, signal: req.signal });
   }
-  const data = await callJson(["read", ...readFlags(format, filter)], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  const data = await callJson(["read", ...readFlags(req.format, req.filter)], { timeoutMs: BROWSER_TIMEOUT_MS, signal: req.signal });
   return { data, rendered: true };
 }
 
@@ -242,27 +269,23 @@ function needsRender(content: string): boolean {
  * auto: HTTP first, rendered page when the body is a challenge/shell or the plain
  * request failed. Some firewalls answer non-browsers with 4xx and a browser fine.
  */
-async function fetchAuto(
-  url: string,
-  format: Format,
-  filter: string | undefined,
-  waitFor: string | undefined,
-  signal: AbortSignal | undefined,
-) {
+async function fetchAuto(req: FetchRequest) {
   let httpError: unknown;
   try {
-    const viaHttp = await fetchHttp(url, format, filter, signal);
-    if (format !== "text" || !needsRender(viaHttp.data.content ?? "")) return viaHttp;
+    const viaHttp = await fetchHttp(req);
+    if (req.format !== "text" || !needsRender(viaHttp.data.content ?? "")) return viaHttp;
   } catch (err) {
     httpError = err;
   }
   try {
-    return await fetchRendered(url, format, filter, waitFor, signal);
+    return await fetchRendered(req);
   } catch (renderError) {
     if (!httpError) throw renderError;
     throw new Error(`${errMessage(httpError)} (browser render failed: ${errMessage(renderError)})`);
   }
 }
+
+const FETCHERS = { http: fetchHttp, browser: fetchRendered, auto: fetchAuto } as const;
 
 function clean(value: unknown, limit: number): string {
   if (typeof value !== "string") return "";
@@ -284,6 +307,15 @@ function clip(body: string, limit: number, hint: string): { text: string; trunca
 }
 
 const READ_AGAIN = "ask again with a larger max_chars";
+
+function readResult(raw: string, maxChars: number | undefined, base: FetchDetails, hint = READ_AGAIN) {
+  const body = cleanNewlines(raw);
+  const read = clip(body, clampChars(maxChars), hint);
+  return {
+    content: [{ type: "text" as const, text: read.text }],
+    details: { ...base, chars: body.length, truncated: read.truncated },
+  };
+}
 
 function hostOf(url: string): string {
   try {
@@ -344,21 +376,17 @@ export default function (pi: ExtensionAPI) {
       let data: NonNullable<CliJson["data"]>;
       let rendered = false;
       try {
-        const fetched = mode === "browser"
-          ? await fetchRendered(url, format, params.filter, params.wait_for, signal)
-          : mode === "http"
-            ? await fetchHttp(url, format, params.filter, signal)
-            : await fetchAuto(url, format, params.filter, params.wait_for, signal);
+        const req: FetchRequest = { url, format, filter: params.filter, waitFor: params.wait_for, signal };
+        const fetched = await FETCHERS[mode](req);
         data = fetched.data;
         rendered = fetched.rendered;
       } catch (err) {
-        if (signal?.aborted) return { content: [{ type: "text", text: "Fetch cancelled." }], details: { action: "fetch", url, cancelled: true } };
-        throw err instanceof Error ? err : new Error(String(err));
+        if (signal?.aborted) return { content: [{ type: "text" as const, text: "Fetch cancelled." }], details: { action: "fetch", url, cancelled: true } };
+        throw asError(err);
       }
 
       const body = cleanNewlines(data.content ?? "");
       const finalUrl = data.finalUrl || data.url || url;
-      const limit = clampChars(params.max_chars);
       if (params.save_to?.trim()) {
         const path = isAbsolute(params.save_to.trim()) ? params.save_to.trim() : resolve(ctx.cwd, params.save_to.trim());
         try {
@@ -366,25 +394,18 @@ export default function (pi: ExtensionAPI) {
         } catch (err) {
           // The page was already fetched; throwing the answer away because the path was wrong would be the worse
           // outcome, so the body comes back here and the failure stays visible.
-          const saved = clip(body, limit, "re-run with filter=…, or a writable save_to=");
           const reason = `could not save to ${path}: ${errMessage(err)}`;
-          return {
-            content: [{ type: "text", text: `${reason}. The body follows instead.\n\n${saved.text}` }],
-            details: { action: "fetch", url, finalUrl, status: data.status, rendered, chars: body.length, truncated: saved.truncated, error: reason },
-          };
+          const result = readResult(body, params.max_chars, { action: "fetch", url, finalUrl, status: data.status, rendered, error: reason }, "re-run with filter=…, or a writable save_to=");
+          return { ...result, content: [{ type: "text" as const, text: `${reason}. The body follows instead.\n\n${result.content[0].text}` }] };
         }
-        const preview = body.slice(0, 800);
+        const preview = body.slice(0, PREVIEW_CHARS);
         return {
           content: [{ type: "text", text: `Saved ${body.length} chars to ${path}\n\n${preview}${body.length > preview.length ? "\n…" : ""}` }],
           details: { action: "fetch", url, finalUrl, status: data.status, rendered, chars: body.length, savedTo: path },
         };
       }
 
-      const read = clip(body, limit, "re-run with filter=… or save_to=…");
-      return {
-        content: [{ type: "text", text: read.text }],
-        details: { action: "fetch", url: finalUrl, status: data.status, rendered, chars: body.length, truncated: read.truncated },
-      };
+      return readResult(data.content ?? "", params.max_chars, { action: "fetch", url: finalUrl, status: data.status, rendered }, "re-run with filter=… or save_to=…");
     },
 
     renderCall(args, theme) {
@@ -460,87 +481,10 @@ export default function (pi: ExtensionAPI) {
       onUpdate?.({ content: [{ type: "text", text: `web_interact: ${action}...` }], details: { action } });
 
       try {
-        if (action === "goto") {
-          if (!params.url?.trim()) throw new Error("url is required for goto");
-          await callCli(["open", normalizeUrl(params.url)], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          const data = await callJson(["read"], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          const body = cleanNewlines(data.content ?? "");
-          const read = clip(body, clampChars(params.max_chars), READ_AGAIN);
-          return {
-            content: [{ type: "text", text: read.text }],
-            details: { action, url: data.finalUrl ?? params.url, rendered: true, chars: body.length, truncated: read.truncated },
-          };
-        }
-
-        if (action === "snapshot") {
-          const args = ["snapshot", "-i", ...(params.urls ? ["-u"] : [])];
-          const { stdout } = await callCli(args, { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          const body = cleanNewlines(stdout);
-          const read = clip(body, clampChars(params.max_chars), READ_AGAIN);
-          return {
-            content: [{ type: "text", text: read.text }],
-            details: { action, rendered: true, chars: body.length, truncated: read.truncated },
-          };
-        }
-
-        if (action === "click") {
-          requireTarget(params.target, "click");
-          await callCli(["click", params.target!.trim()], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          return ack(`clicked ${params.target!.trim()}`, action);
-        }
-
-        if (action === "fill") {
-          requireTarget(params.target, "fill");
-          if (!params.value) throw new Error("value is required for fill");
-          await callCli(["fill", params.target!.trim(), params.value], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          return ack(`filled ${params.target!.trim()}`, action);
-        }
-
-        if (action === "press") {
-          if (!params.value?.trim()) throw new Error("value (key name) is required for press");
-          await callCli(["press", params.value.trim()], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          return ack(`pressed ${params.value.trim()}`, action);
-        }
-
-        if (action === "scroll") {
-          const direction = params.direction ?? "down";
-          const pixels = params.pixels && params.pixels > 0 ? Math.trunc(params.pixels) : 600;
-          await callCli(["scroll", direction, String(pixels)], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-          return ack(`scrolled ${direction} ${pixels}px`, action);
-        }
-
-        if (action === "screenshot") {
-          const file = join(tmpdir(), `pi-webfetch-${Date.now()}.png`);
-          try {
-            await callCli(["screenshot", ...(params.full_page ? ["--full"] : []), ...(params.target?.trim() ? [params.target.trim()] : []), file], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-            const data = readFileSync(file).toString("base64");
-            return {
-              content: [
-                { type: "text", text: `Screenshot of the rendered page (${Math.round(data.length / 1024)} KB base64 PNG)` },
-                { type: "image", data, mimeType: "image/png" },
-              ],
-              details: { action, rendered: true },
-            };
-          } finally {
-            rmSync(file, { force: true });
-          }
-        }
-
-        if (action === "close") {
-          await callCli(["close"], { timeoutMs: 30000, signal });
-          return ack("browser released", action);
-        }
-
-        const data = await callJson(["read"], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
-        const body = cleanNewlines(data.content ?? "");
-        const read = clip(body, clampChars(params.max_chars), READ_AGAIN);
-        return {
-          content: [{ type: "text", text: read.text }],
-          details: { action, url: data.finalUrl, rendered: true, chars: body.length, truncated: read.truncated },
-        };
+        return await INTERACT[action](params as InteractParams, signal);
       } catch (err) {
-        if (signal?.aborted) return { content: [{ type: "text", text: "Interaction cancelled." }], details: { action, cancelled: true } };
-        throw err instanceof Error ? err : new Error(String(err));
+        if (signal?.aborted) return { content: [{ type: "text" as const, text: "Interaction cancelled." }], details: { action, cancelled: true } };
+        throw asError(err);
       }
     },
 
@@ -567,8 +511,85 @@ export default function (pi: ExtensionAPI) {
   });
 }
 
-type Format = "text" | "html" | "outline";
-type InteractAction = "goto" | "snapshot" | "click" | "fill" | "press" | "scroll" | "text" | "screenshot" | "close";
+type InteractHandler = (params: InteractParams, signal?: AbortSignal) => Promise<AgentToolResult<FetchDetails>>;
+
+const INTERACT: Record<InteractAction, InteractHandler> = {
+  goto: doGoto,
+  snapshot: doSnapshot,
+  click: doClick,
+  fill: doFill,
+  press: doPress,
+  scroll: doScroll,
+  text: doText,
+  screenshot: doScreenshot,
+  close: doClose,
+};
+
+async function doGoto(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  if (!params.url?.trim()) throw new Error("url is required for goto");
+  await callCli(["open", normalizeUrl(params.url)], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  const data = await callJson(["read"], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return readResult(data.content ?? "", params.max_chars, { action: "goto", url: data.finalUrl ?? params.url, rendered: true });
+}
+
+async function doSnapshot(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  const args = ["snapshot", "-i", ...(params.urls ? ["-u"] : [])];
+  const { stdout } = await callCli(args, { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return readResult(stdout, params.max_chars, { action: "snapshot", rendered: true });
+}
+
+async function doClick(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  requireTarget(params.target, "click");
+  await callCli(["click", params.target!.trim()], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return ack(`clicked ${params.target!.trim()}`, "click");
+}
+
+async function doFill(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  requireTarget(params.target, "fill");
+  if (!params.value) throw new Error("value is required for fill");
+  await callCli(["fill", params.target!.trim(), params.value], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return ack(`filled ${params.target!.trim()}`, "fill");
+}
+
+async function doPress(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  if (!params.value?.trim()) throw new Error("value (key name) is required for press");
+  await callCli(["press", params.value.trim()], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return ack(`pressed ${params.value.trim()}`, "press");
+}
+
+async function doScroll(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  const direction = params.direction ?? "down";
+  const pixels = params.pixels && params.pixels > 0 ? Math.trunc(params.pixels) : DEFAULT_SCROLL_PX;
+  await callCli(["scroll", direction, String(pixels)], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return ack(`scrolled ${direction} ${pixels}px`, "scroll");
+}
+
+async function doScreenshot(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  const file = join(tmpdir(), `pi-webfetch-${Date.now()}.png`);
+  try {
+    await callCli(["screenshot", ...(params.full_page ? ["--full"] : []), ...(params.target?.trim() ? [params.target.trim()] : []), file], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+    const data = readFileSync(file).toString("base64");
+    return {
+      content: [
+        { type: "text", text: `Screenshot of the rendered page (${Math.round(data.length / 1024)} KB base64 PNG)` },
+        { type: "image", data, mimeType: "image/png" },
+      ],
+      details: { action: "screenshot", rendered: true },
+    };
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
+
+async function doClose(_params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  await callCli(["close"], { timeoutMs: CLOSE_TIMEOUT_MS, signal });
+  return ack("browser released", "close");
+}
+
+async function doText(params: InteractParams, signal?: AbortSignal): Promise<AgentToolResult<FetchDetails>> {
+  const data = await callJson(["read"], { timeoutMs: BROWSER_TIMEOUT_MS, signal });
+  return readResult(data.content ?? "", params.max_chars, { action: "text", url: data.finalUrl, rendered: true });
+}
 
 function ack(text: string, action: string) {
   return { content: [{ type: "text" as const, text }], details: { action, rendered: true } };
@@ -579,7 +600,11 @@ function requireTarget(target: string | undefined, action: string): void {
 }
 
 function errMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return asError(err).message;
+}
+
+function asError(err: unknown): Error {
+  return err instanceof Error ? err : new Error(String(err));
 }
 
 function writeFileSyncSafe(path: string, content: string): void {
