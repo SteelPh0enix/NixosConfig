@@ -17,10 +17,16 @@ interface SearxResult {
   publishedDate?: string | null;
 }
 
+type UnresponsiveEngine = [string, string];
+
 interface SearxResponse {
-  query?: string;
   results?: SearxResult[];
-  unresponsive_engines?: Array<[string, string]>;
+  unresponsive_engines?: UnresponsiveEngine[];
+}
+
+interface SearchAnswer {
+  results: SearxResult[];
+  unresponsive: UnresponsiveEngine[];
 }
 
 interface SearchDetails {
@@ -40,18 +46,8 @@ function baseUrl(): string {
   return raw;
 }
 
-function linkSignals(signal: AbortSignal | undefined, timeoutMs: number): { signal: AbortSignal; cleanup: () => void } {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const onAbort = () => controller.abort();
-  signal?.addEventListener("abort", onAbort, { once: true });
-  return {
-    signal: controller.signal,
-    cleanup: () => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-    },
-  };
+function clampPage(page: number | undefined): number {
+  return Math.min(MAX_PAGE, Math.max(1, Math.trunc(page ?? 1)));
 }
 
 function clean(value: unknown, limit: number): string {
@@ -60,13 +56,9 @@ function clean(value: unknown, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
 }
 
-function publishedText(value: SearxResult["publishedDate"]): string {
-  return typeof value === "string" ? value.slice(0, 10) : "";
-}
-
 function resultKey(result: SearxResult): string {
   try {
-    const url = new URL(result.url as string);
+    const url = new URL(result.url ?? "");
     return `${url.host}${url.pathname.replace(/\/+$/, "")}${url.search}`.toLowerCase();
   } catch {
     return `title:${result.title ?? ""}`;
@@ -87,34 +79,74 @@ function collectResults(results: SearxResult[]): SearxResult[] {
   return out;
 }
 
-function formatResults(query: string, page: number, results: SearxResult[], response: SearxResponse): string {
-  const lines: string[] = [];
-  const engineErrors = Array.isArray(response.unresponsive_engines) ? response.unresponsive_engines : [];
+async function requestResults(url: URL, base: string, signal: AbortSignal | undefined): Promise<SearchAnswer> {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const response = await fetch(url, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    headers: { Accept: "application/json" },
+  });
+  const text = await response.text();
 
-  if (results.length === 0) {
+  if (!response.ok) {
+    if (response.status === 403) {
+      throw new Error(`SearXNG refused the request (403): add "json" to search.formats on ${base}`);
+    }
+    throw new Error(`SearXNG HTTP ${response.status} from ${base}: ${clean(text, 200) || response.statusText}`);
+  }
+
+  let payload: SearxResponse;
+  try {
+    payload = JSON.parse(text) as SearxResponse;
+  } catch {
+    throw new Error(`SearXNG returned a non-JSON response from ${base} (is search.formats set?)`);
+  }
+
+  return {
+    results: collectResults(Array.isArray(payload.results) ? payload.results : []),
+    unresponsive: Array.isArray(payload.unresponsive_engines) ? payload.unresponsive_engines : [],
+  };
+}
+
+function toSearchError(err: unknown, base: string): Error {
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    return new Error(`SearXNG request timed out after ${TIMEOUT_MS / 1000}s: ${base}`);
+  }
+  // A failed connection is reported by fetch as "fetch failed", which hides which host was tried.
+  const reason = err instanceof Error ? err.message : String(err);
+  return new Error(`Could not reach SearXNG at ${base}: ${reason}. Set SEARXNG_URL to the instance URL.`);
+}
+
+function resultMeta(result: SearxResult): string {
+  const engines = Array.isArray(result.engines) && result.engines.length
+    ? result.engines.join(", ")
+    : clean(result.engine, 60);
+  const date = typeof result.publishedDate === "string" ? result.publishedDate.slice(0, 10) : "";
+  return [engines && `via ${engines}`, date && `published ${date}`].filter(Boolean).join(" | ");
+}
+
+function formatResults(query: string, page: number, answer: SearchAnswer, possiblyMore: boolean): string {
+  const lines: string[] = [];
+
+  if (answer.results.length === 0) {
     lines.push(`No results for "${query}" on page ${page}.`);
   } else {
-    results.forEach((result, index) => {
+    answer.results.forEach((result, index) => {
       const title = clean(result.title, 120) || clean(result.url, 120) || "Untitled result";
       lines.push(`${index + 1}. ${title}`);
       if (result.url) lines.push(`   ${result.url}`);
       const snippet = clean(result.content, SNIPPET_LIMIT);
       if (snippet) lines.push(`   ${snippet}`);
-      const engines = Array.isArray(result.engines) && result.engines.length
-        ? result.engines.join(", ")
-        : clean(result.engine, 60);
-      const date = publishedText(result.publishedDate);
-      const meta = [engines && `via ${engines}`, date && `published ${date}`].filter(Boolean).join(" | ");
+      const meta = resultMeta(result);
       if (meta) lines.push(`   (${meta})`);
       lines.push("");
     });
   }
 
-  if (results.length === PAGE_SIZE) {
+  if (possiblyMore) {
     lines.push(`Page ${page} is full (${PAGE_SIZE} shown). Call web_search again with page=${page + 1} for the next page.`);
   }
-  if (engineErrors.length > 0) {
-    lines.push(`Unresponsive engines: ${engineErrors.map(([engine, error]) => `${engine} (${error})`).join(", ")}`);
+  if (answer.unresponsive.length > 0) {
+    lines.push(`Unresponsive engines: ${answer.unresponsive.map(([engine, error]) => `${engine} (${error})`).join(", ")}`);
   }
 
   return lines.join("\n").trim();
@@ -156,7 +188,7 @@ export default function (pi: ExtensionAPI) {
       const query = params.query?.trim();
       if (!query) throw new Error("Query cannot be empty");
 
-      const page = Math.min(MAX_PAGE, Math.max(1, Math.trunc(params.page ?? 1)));
+      const page = clampPage(params.page);
       const base = baseUrl();
       const url = new URL("search", `${base}/`);
       url.searchParams.set("q", query);
@@ -171,50 +203,25 @@ export default function (pi: ExtensionAPI) {
         details: { query, page, returned: 0 },
       });
 
-      const linked = linkSignals(signal, TIMEOUT_MS);
       try {
-        const response = await fetch(url, { signal: linked.signal, headers: { Accept: "application/json" } });
-        const text = await response.text();
-
-        if (!response.ok) {
-          if (response.status === 403) {
-            throw new Error(`SearXNG refused the request (403): add "json" to search.formats on ${base}`);
-          }
-          throw new Error(`SearXNG HTTP ${response.status} from ${base}: ${clean(text, 200) || response.statusText}`);
-        }
-
-        let payload: SearxResponse;
-        try {
-          payload = JSON.parse(text) as SearxResponse;
-        } catch {
-          throw new Error(`SearXNG returned a non-JSON response from ${base} (is search.formats set?)`);
-        }
-
-        const results = collectResults(Array.isArray(payload.results) ? payload.results : []);
-        const output = formatResults(query, page, results, payload);
+        const answer = await requestResults(url, base, signal);
+        const possiblyMore = answer.results.length === PAGE_SIZE && page < MAX_PAGE;
 
         return {
-          content: [{ type: "text", text: output }],
-          details: { query, page, returned: results.length, possiblyMore: results.length === PAGE_SIZE, url: url.toString() },
+          content: [{ type: "text", text: formatResults(query, page, answer, possiblyMore) }],
+          details: { query, page, returned: answer.results.length, possiblyMore, url: url.toString() },
         };
       } catch (err) {
         if (signal?.aborted) {
           return { content: [{ type: "text", text: "Search cancelled." }], details: { query, page, returned: 0, cancelled: true } };
         }
-        if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
-          throw new Error(`SearXNG request timed out after ${TIMEOUT_MS / 1000}s: ${base}`);
-        }
-        // A failed connection is reported by fetch as "fetch failed", which hides which host was tried.
-        const reason = err instanceof Error ? err.message : String(err);
-        throw new Error(`Could not reach SearXNG at ${base}: ${reason}. Set SEARXNG_URL to the instance URL.`);
-      } finally {
-        linked.cleanup();
+        throw toSearchError(err, base);
       }
     },
 
     renderCall(args, theme) {
       const query = clean(String(args.query ?? ""), 50);
-      const page = Math.max(1, Math.trunc(args.page ?? 1));
+      const page = clampPage(args.page);
       const pageSuffix = page > 1 ? theme.fg("muted", ` p${page}`) : "";
       return new Text(
         theme.fg("toolTitle", theme.bold("web_search ")) + theme.fg("accent", `"${query}"`) + pageSuffix,
@@ -225,13 +232,13 @@ export default function (pi: ExtensionAPI) {
 
     renderResult(result, { expanded, isPartial }, theme, context) {
       const details = result.details as SearchDetails | undefined;
+      const text = result.content.find((part) => part.type === "text")?.text ?? "";
 
       if (isPartial) return new Text(theme.fg("accent", "Searching..."), 0, 0);
       if (details?.cancelled) return new Text(theme.fg("muted", "Cancelled"), 0, 0);
 
       if (context.isError) {
-        const message = result.content.find((c) => c.type === "text")?.text || "Unknown error";
-        return new Text(theme.fg("error", `Error: ${clean(message, 200)}`), 0, 0);
+        return new Text(theme.fg("error", `Error: ${clean(text || "Unknown error", 200)}`), 0, 0);
       }
 
       const count = details?.returned ?? 0;
@@ -240,7 +247,6 @@ export default function (pi: ExtensionAPI) {
 
       if (!expanded) return new Text(status, 0, 0);
 
-      const text = result.content.find((c) => c.type === "text")?.text || "";
       return new Text(`${status}\n${theme.fg("dim", clean(text, 600))}`, 0, 0);
     },
   });

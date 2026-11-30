@@ -9,7 +9,7 @@ which engines produced each one. Nothing is sent anywhere else, and no key is ne
 
 | Tool | Args | Behavior |
 |---|---|---|
-| `web_search` | `query`, `page?` (1–10), `categories?`, `language?`, `time_range?` | One page of up to 10 results per call, each with URL and snippet. A page of exactly 10 says so and names the next page to ask for. |
+| `web_search` | `query`, `page?` (1–10), `categories?`, `language?`, `time_range?` | One page of up to 10 results per call, each with URL and snippet. A page of exactly 10 names the next page to ask for, unless it is the last page. |
 
 `categories` is comma-separated SearXNG categories (`general`, `news`, `it`, `images`, …), `general` by default.
 `time_range` is `day`, `week`, `month` or `year`.
