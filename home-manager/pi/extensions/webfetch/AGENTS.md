@@ -14,7 +14,7 @@ agent-browser --session pi-webfetch --profile <profile dir> <args> [--json]
 as a spawned child with its own stdout/stderr. `callCli` resolves the exit code — a non-zero one becomes an error from
 the JSON payload's `error` field, falling back to stderr + stdout. `callJson` adds `--json`, rejects on
 `success: false`, and hands back `data`. Both take a timeout and the caller's abort signal; either one `SIGKILL`s the
-child, which is what actually stops a hung browser (20s for the HTTP path, 90s everywhere else).
+the child, which is what actually stops a hung browser (20s for the HTTP path, 90s for the browser path, 30s for `close`, 5s for the `--version` probe).
 
 The daemon behind the CLI is not managed here: it starts on the first command and is left to its idle timeout.
 
