@@ -40,6 +40,9 @@ export type Metrics = {
 
 const PROBE_TIMEOUT_MS = 1500;
 
+/** Per-request timeout for the `/slots` and `/metrics` polls; the probe has its own, PROBE_TIMEOUT_MS. */
+const FETCH_TIMEOUT_MS = 1500;
+
 /**
  * Waits between the asks of one `/props` round. A root whose round ends without an answer is left unknown until the
  * next round, which `probeRoot` starts afresh on a new session or a model switch.
@@ -212,7 +215,7 @@ export const isKnownLlama = (root: string): boolean => llamaRoots.get(root) === 
 export async function fetchSlots(root: string, instance: string): Promise<Slot[] | undefined> {
   try {
     const url = `${root}/slots?${new URLSearchParams({ model: instance })}`;
-    const response = await fetch(url, { headers: authFor(url), signal: AbortSignal.timeout(1500) });
+    const response = await fetch(url, { headers: authFor(url), signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!response.ok) return undefined;
     return (await response.json()) as Slot[];
   } catch (error) {
@@ -252,7 +255,7 @@ function parseMetrics(text: string): Metrics {
 async function fetchMetrics(root: string, instance: string): Promise<Metrics | "off" | undefined> {
   try {
     const url = `${root}/metrics?${new URLSearchParams({ model: instance, autoload: "false" })}`;
-    const response = await fetch(url, { headers: authFor(url), signal: AbortSignal.timeout(1500) });
+    const response = await fetch(url, { headers: authFor(url), signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (response.ok) return parseMetrics(await response.text());
     // 501 "Start it with --metrics" is the only answer that means there is no /metrics; anything else, including a
     // router refusing to speak for an instance that is not loaded, is worth asking about again.

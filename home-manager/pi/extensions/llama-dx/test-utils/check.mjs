@@ -188,7 +188,7 @@ report([{ id: "task-5", name: "coder", state: "running", elapsed: 8_000, idle: 1
 const rich = footer.render(200)[0];
 expect("a running tool is named with its live timer", inOrder(rich, "task-5 coder", "bash: nix build .#foo", "(") && /\(\d/.test(rich));
 expect("and what its model produced and how full its context is ride along", inOrder(rich, "out ~1.2k", "ctx 41k/262k"));
-report([{ id: "task-6", name: "generalist", state: "running", elapsed: 2_000, generated: 9_000, contextTokens: 200_000, contextWindow: 262_144, contextPercent: 76.3 }]);
+report([{ id: "task-6", name: "worker", state: "running", elapsed: 2_000, generated: 9_000, contextTokens: 200_000, contextWindow: 262_144, contextPercent: 76.3 }]);
 expect("a task's own context past 70% is called out", (agentsRow(200) ?? []).some((s) => s.tone === "warn" && s.text.includes("200k/262k")));
 report([]);
 expect("the row goes away with the last task", render120().length === without.length && !render120().join("\n").includes("subagents "));

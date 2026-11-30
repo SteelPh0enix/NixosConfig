@@ -131,9 +131,7 @@ supplied by the task, and `tool_search` and MCP tools are not loaded whatever yo
   otherwise; a subagent with `bash` can reach everything the main agent can. Use an allowlist for a strict setup. A
   subagent cannot spawn or manage subagents.
 - Each task is its own SDK session, which reloads the whole extension stack — most of a spawn's cost, not the model.
-- A subagent compacts on its own model: `compact-delegate`, which summarizes on another model, is not loaded in a
-  task's session, or it would evict the task's own model from the server. Session summaries are written for the main
-  session only.
+- A subagent compacts on its own model, with pi's default compaction.
 
 Internals — concurrency mechanics, isolation, the system prompt section, the layout and the test suite:
 [AGENTS.md](AGENTS.md).

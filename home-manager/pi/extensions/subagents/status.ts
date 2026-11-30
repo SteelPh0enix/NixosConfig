@@ -15,8 +15,7 @@ export async function executeStatus(
   params: StatusParams,
 ): Promise<AgentToolResult<StatusDetails>> {
   const { registry } = deps;
-  const target = params.id ? registry.get(params.id) : undefined;
-  if (params.id && !target) throw new Error(`no such subagent task "${params.id}"`);
+  const target = params.id ? registry.require(params.id) : undefined;
   const tasks = target ? [target] : registry.all();
   const details: StatusDetails = { id: params.id, count: tasks.length, tasks: tasks.map((t) => toSummary(t)) };
   const content = tasks.length === 0 ? "no subagent tasks" : tasks.map(formatReportLine).join("\n");

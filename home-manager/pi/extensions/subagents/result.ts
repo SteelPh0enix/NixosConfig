@@ -31,8 +31,7 @@ export async function executeResult(
   toolCtx: ExtensionToolContext,
 ): Promise<AgentToolResult<ResultDetails>> {
   const { registry } = deps;
-  const record = registry.get(params.id);
-  if (!record) throw new Error(`no such subagent task "${params.id}"`);
+  const record = registry.require(params.id);
   if (record.state === "running") throw new Error(`task ${record.id} is still running`);
 
   notifyCompletion(toolCtx, record);

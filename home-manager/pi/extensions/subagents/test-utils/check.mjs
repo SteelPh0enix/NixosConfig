@@ -435,7 +435,7 @@ if (!nodeModules) {
   ok("a subagent whose tools have no snippets still gets a tool index", noSnippets.sections.tools === "(none)");
 
   // The extension task.ts hands the resource loader: a fake ExtensionAPI shows what it wires up, no session needed.
-  const { subagentPromptExtension, withoutMainOnlyExtensions } = await importFrom(ws, "task.ts");
+  const { subagentPromptExtension } = await importFrom(ws, "task.ts");
   const registered = new Map();
   const role = subagentPromptExtension("ROLE");
   await role.factory({ on: (name, handler) => registered.set(name, handler) });
@@ -443,13 +443,6 @@ if (!nodeModules) {
   await registered.get("before_agent_start")({ systemPromptOptions: wired });
   ok("the task's extension registers before_agent_start and applies the prompt", registered.has("before_agent_start") && wired.customPrompt === "ROLE");
   ok("and it stays out of the startup extension list", role.hidden === true);
-
-  // The main-session compaction delegate must not load in a subagent session: it would summarize on another model
-  // and evict the task's own. The filter is by extension directory, the one thing the loader exposes.
-  const ext = (path) => ({ path, resolvedPath: path });
-  const filtered = withoutMainOnlyExtensions({ extensions: [ext("/agent/extensions/compact-delegate"), ext("/agent/extensions/searxng")], errors: [], runtime: {} });
-  ok("a subagent session drops compact-delegate", filtered.extensions.length === 1 && filtered.extensions[0].path.endsWith("searxng"));
-  ok("and keeps everything else", withoutMainOnlyExtensions({ extensions: [ext("/agent/extensions/subagents")], errors: [], runtime: {} }).extensions.length === 1);
 
   // The prompts shipped with this config, whichever copy the suite runs from: the repo checkout, or the installed
   // agent dir. Every `prompt` it names has to resolve from that config's own directory.
@@ -495,7 +488,7 @@ if (!nodeModules) {
     ["coder", { provider: "llama-pc", model: "cyber-tiel-coder", groups: ["pc"] }],
     ["reviewer", { provider: "llama-pc", model: "cyber-tiel-coder", groups: ["pc"] }],
     ["summarizer", { provider: "llama-pc", model: "sharp-spark", groups: ["pc"] }],
-    ["coder-smart", { provider: "framework", model: "Qwen 3.8 Flash Next", groups: ["framework"] }],
+    ["assistant", { provider: "framework", model: "Qwen 3.8 Flash Next", groups: ["framework"] }],
   ]);
   const promptText = subagentPromptSection(
     cfg,

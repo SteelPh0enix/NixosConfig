@@ -31,6 +31,13 @@ export class TaskRegistry {
     return this.tasks.get(id);
   }
 
+  /** The task with this id, or the refusal every id-taking handler raises for an unknown one. */
+  require(id: string): TaskRecord {
+    const record = this.get(id);
+    if (!record) throw new Error(`no such subagent task "${id}"`);
+    return record;
+  }
+
   all(): TaskRecord[] {
     return [...this.tasks.values()];
   }

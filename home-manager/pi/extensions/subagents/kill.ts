@@ -26,8 +26,7 @@ export async function executeKill(
   deps: SubagentContext,
   params: KillParams,
 ): Promise<AgentToolResult<KillDetails>> {
-  const record = deps.registry.get(params.id);
-  if (!record) throw new Error(`no such subagent task "${params.id}"`);
+  const record = deps.registry.require(params.id);
   const timeoutS = params.timeout_s ?? DEFAULT_KILL_TIMEOUT_S;
   const settled = await killTask(deps, record, timeoutS);
   emitStatus(deps.pi, deps.registry);

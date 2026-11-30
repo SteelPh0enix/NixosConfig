@@ -50,8 +50,8 @@ on a router a plain read would load the instance. Its two throughput gauges are 
 scrape resets the buckets behind them; a scrape that times out keeps the last one that answered.
 
 Compaction is not a request of ours: pi summarizes with a direct model call (`compact()` hands `agent.streamFunction`
-to the summarizer), and `compact-delegate` calls the model registry the same way, so neither goes through
-`before_provider_request` or the stream hooks and there are no timings to show. `session_before_compact` puts the
+to the summarizer), so it goes through neither `before_provider_request` nor the stream hooks and there are no
+timings to show. `session_before_compact` puts the
 line into a `compact` phase that holds the bar at `preparation.tokensBefore` and counts up a second at a time;
 `session_compact` drops the request that led to it, so the bar reads pi's rebuilt context instead of adding the
 summary to the context that was replaced; `session_compact_failed` only clears the phase. This is the one cell that
@@ -65,9 +65,9 @@ them.
 
 A `/props` that gets no reply is not an answer: the footer stays and the question is asked again up to five times, so
 a stalled lookup or a router still loading costs the moving cells rather than the whole line. Nothing is polled or
-scraped until that check has said yes. gufo is not llama.cpp but serves the same `/slots`, `/metrics` and
-`prompt_progress`; its `/props` is a stub that demands a `?model=`, so when `/props` does not answer the probe falls
-back to `/v1/models` and accepts it when a model there is `owned_by: gufo`.
+scraped until that check has said yes. A non-llama.cpp engine that serves the same `/slots`, `/metrics` and
+`prompt_progress` counts too; its `/props` is a stub that demands a `?model=`, so when `/props` does not answer the
+probe falls back to `/v1/models` and accepts it when a model there names an owner.
 
 ## The row of subagents
 
@@ -114,7 +114,7 @@ prefix plus what this request evaluated and produced.
 | `index.ts` | wiring to pi's events, and `/llama-dx` |
 | `layout.ts` | both lines as coloured segments of measured width; imports nothing at runtime |
 | `agents.ts` | the row of running subagents, out of the snapshot the subagents extension broadcasts |
-| `server.ts` | the server's endpoints: `/props`, `/slots`, `/metrics`, and `/v1/models` for gufo |
+| `server.ts` | the server's endpoints: `/props`, `/slots`, `/metrics`, and `/v1/models` as the non-llama.cpp fallback |
 | `state.ts` | the polled request, the last speeds llama.cpp reported, the compaction phase, and the numbers the footer shows |
 | `footer.ts` | the component pi renders, and taking pi's footer back when the server is not llama.cpp |
 | `debug.ts` | `LLAMA_DX_DEBUG=1`: one stderr line per poll, per scrape and per finished request |
