@@ -88,7 +88,7 @@ export function subagentPromptSection(
       members.set(group, [...new Set([...(members.get(group) ?? []), `${cfg.provider}/${cfg.model}`])]);
     }
   }
-  for (const [group, keys] of members) {
+  for (const keys of members.values()) {
     keys.sort((a, b) => (slots.get(b) ?? 1) - (slots.get(a) ?? 1) || shortName(a).localeCompare(shortName(b)));
   }
   const groupLines =
@@ -102,7 +102,7 @@ export function subagentPromptSection(
           .join("\n");
 
   return [
-    "The `subagents` extension hands work to background agents running on local llama.cpp models, and you manage them:",
+    "The `subagents` extension hands work to background agents running on the configured models, and you manage them:",
     "",
     "- `subagent_spawn(name, task)` starts one and returns its id (`task-1`) at once — it keeps going in the background. The task text is all the new agent sees, so put the goal, the constraints and the shape of the report in it.",
     "- `subagent_status(id?)` reports one task or all of them, including what each is doing right now.",
@@ -114,7 +114,7 @@ export function subagentPromptSection(
     "",
     "Capacity, and why a spawn gets refused:",
     "",
-    "A **group** is models sharing one card, and its limit counts *distinct models* holding it at once. A task on one",
+    "A **group** is a set of models sharing one server, and its limit counts *distinct models* holding it at once. A task on one",
     "model of a group blocks every *other* model in that group, so switching models is what gets refused, not sharing",
     "one out. Only two things run together: more tasks on the model already holding the group, or a task in another",
     "group. Leases are shared across every pi session, so a task in another window holds the group too.",
@@ -127,11 +127,10 @@ export function subagentPromptSection(
     "  one model per group.",
     "- A spawn that cannot take capacity is refused on the spot rather than queued; the refusal names the group and the",
     "  model in the way. Retry only once the tasks it lists have finished, and do not try a third model to dodge it.",
-    "- Models are local, so a parallel task costs nothing you would miss. Delegate anything that can run while you work.",
+    "- Delegate anything that can run while you work.",
     "- Spawn a batch in one turn and end your turn: when a task settles, its report arrives as a message in this session",
     "  and starts a new turn, so the user keeps control while it works. You are notified automatically — do not busy-wait",
     "  in `subagent_wait`; use it only when you need the result before you can do anything else. `subagent_status` shows",
     "  what is still running.",
-    "- This session's model is the slowest here and the one that reads best, so spend it on deciding and delegating, and let the subagents do the reading.",
   ].join("\n");
 }

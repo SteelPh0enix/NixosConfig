@@ -35,7 +35,8 @@ const styleSegments = (segments: Segment[], theme: Theme): string => {
     .map((s) => {
       const fg = TONE[s.tone];
       if (fg === undefined) return s.text;
-      return s.bg === undefined ? theme.fg(fg, s.text) : theme.style(s.text, { fg, bg: colors[TONE[s.bg]!] });
+      const bg = s.bg === undefined ? undefined : TONE[s.bg];
+      return bg === undefined ? theme.fg(fg, s.text) : theme.style(s.text, { fg, bg: colors[bg] });
     })
     .join("");
 };
@@ -81,7 +82,7 @@ class DxFooter implements Component {
     this.stopBranchChange = footerData.onBranchChange(() => paint(false));
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     runtime.width = width;
     const lines: string[] = [];
     const status = statusLine(this.footerData, width, this.theme);
@@ -113,6 +114,9 @@ export function syncFooter(ctx: ExtensionContext): void {
   // A background session has no footer, and its context dies with it, so it may not be remembered.
   if (!isInteractive(ctx)) return;
   runtime.ctx = ctx;
-  if (isLlama(runtime.model.root)) ctx.ui.setFooter((_tui: TUI, theme: Theme, footerData: ReadonlyFooterDataProvider) => ((runtime.tui = _tui), new DxFooter(theme, footerData)));
+  if (isLlama(runtime.model.root)) ctx.ui.setFooter((_tui: TUI, theme: Theme, footerData: ReadonlyFooterDataProvider) => {
+    runtime.tui = _tui;
+    return new DxFooter(theme, footerData);
+  });
   else ctx.ui.setFooter(undefined);
 }

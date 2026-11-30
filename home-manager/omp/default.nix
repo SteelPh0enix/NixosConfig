@@ -108,7 +108,7 @@ in
         "soft"
         "handoff"
       ];
-      # No speculative summarize on the single slot.
+      # No speculative summarize: it would contend with the live session for a stream.
       compaction.asyncEnabled = false;
       compaction.idleEnabled = false;
       # omp-vcc replaces the history at 85% of the window.
@@ -130,7 +130,7 @@ in
       bashInterceptor.enabled = true;
       github.enabled = true;
       error.notify = "on";
-      # No idle recap: it asks gufo's only slot to restate the conversation.
+      # No idle recap: it asks the server's only slot to restate the conversation.
       recap.enabled = false;
 
       # No telemetry or marketplace traffic leaves the box.

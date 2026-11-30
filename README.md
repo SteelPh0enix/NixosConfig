@@ -16,7 +16,7 @@ is the exception — it is kept identical on purpose.
 | thing | where it actually is |
 |---|---|
 | DNS, and the LAN names | AdGuard on `192.168.0.185`; `steelph0enix.framework` and `search.framework` are also written into `nixos/networking.nix` as `hosts` entries, so they resolve even without it |
-| pi's default provider `framework` | `steelph0enix.framework:51536` — that box's one LLM endpoint: gufo's qwen-next, or its Vulkan server once a preset is named. API key read from `secrets/` at request time |
+| pi's default provider `framework` | `steelph0enix.framework:51536` — that box's one LLM endpoint: its qwen-next, or its Vulkan server once a preset is named. API key read from `secrets/` at request time |
 | SearXNG for pi's and omp's web search | `search.framework:7777`, built from `settings.searchDomain`/`searxngPort` and exported as `SEARXNG_URL` (pi) or `searxng.endpoint` (omp) |
 
 What this box gives back: `llama-pc` (`steelph0enix.pc:51536`), the server every subagent — on either
@@ -103,13 +103,12 @@ store-owned config. Noctalia provides the lock screen, idle, polkit agent and sc
 ## pi
 
 pi, the coding agent, is configured with the rest of the user config: `home-manager/pi/` holds its
-settings, `models.json` (two providers: `framework` on the other machine and `llama-pc` on this one),
-the prompt templates in `prompts/`, and its extensions — six directories, each documented as a
+settings, `models.json` (one provider: `framework` on the other machine),
+the prompt templates in `prompts/`, and its extensions — five directories, each documented as a
 `README.md` for use and an `AGENTS.md` for its internals:
 
 | extension | what it does |
 |---|---|
-| [`compact-delegate`](home-manager/pi/extensions/compact-delegate/README.md) | context compaction summarized by another model, with its larger window |
 | [`llama-compat`](home-manager/pi/extensions/llama-compat/README.md) | keeps pi's model catalog honest about what a server really serves |
 | [`llama-dx`](home-manager/pi/extensions/llama-dx/README.md) | llama.cpp's diagnostics for the current request, in pi's footer |
 | [`searxng`](home-manager/pi/extensions/searxng/README.md) | `web_search` against the SearXNG instance on this box |
@@ -118,7 +117,7 @@ the prompt templates in `prompts/`, and its extensions — six directories, each
 
 omp, a pi fork, sits beside it in `home-manager/omp/` and mirrors what the `framework-pc` branch
 carries: no pc-local model rows, so it reaches `steelph0enix.framework` only and its subagents queue
-on that box's single slot.
+on that box's two slots.
 
 Its colours are *generated*: Noctalia's community `pi-agent` template writes
 `~/.pi/agent/themes/noctalia.json` from the live palette, which is why no theme file ships here. The

@@ -1,116 +1,57 @@
 {
   "subagents": {
     "coder": {
-      "provider": "llama-pc",
-      "model": "cyber-tiel-coder",
-      "description": "Implement or fix code in the working tree: reads, edits, runs builds and tests. Abliterated, so it takes the jobs others refuse - say what to change and how to verify it; coder-smart is the one with better judgement. cyber-tiel-coder, 2 slots.",
+      "provider": "framework",
+      "model": "Qwen 3.8 Flash Next",
+      "description": "Implement or fix code in the working tree: reads, edits, runs builds and tests. Say what to change and how to verify it. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
       "prompt": "subagents/coder.md",
       "tools": ["read", "bash", "edit", "write", "codemode"],
-      "groups": ["pc"]
+      "groups": ["framework"]
     },
     "reviewer": {
-      "provider": "llama-pc",
-      "model": "cyber-tiel-coder",
-      "description": "Review a diff or audit files and report findings; no edit/write, but it can read upstream docs on the web. Quick with a wide context - the usual review, reviewer-dense or reviewer-smart when judgement beats speed. cyber-tiel-coder, 2 slots.",
+      "provider": "framework",
+      "model": "Qwen 3.8 Flash Next",
+      "description": "Review a diff or audit files and report findings; no edit/write, but it can read upstream docs on the web. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
       "prompt": "subagents/reviewer.md",
       "tools": ["read", "bash", "web_search", "web_fetch", "codemode"],
-      "groups": ["pc"]
+      "groups": ["framework"]
     },
     "researcher": {
-      "provider": "llama-pc",
-      "model": "cyber-tiel-coder",
-      "description": "Investigate a question against the web, upstream docs or local files. Report what was found with sources. Read-only by convention. cyber-tiel-coder, 2 slots.",
+      "provider": "framework",
+      "model": "Qwen 3.8 Flash Next",
+      "description": "Investigate a question against the web, upstream docs or local files. Report what was found with sources. Read-only by convention. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
       "prompt": "subagents/researcher.md",
       "tools": ["read", "bash", "web_search", "web_fetch", "web_interact", "codemode"],
-      "groups": ["pc"]
-    },
-    "assistant-quick": {
-      "provider": "llama-pc",
-      "model": "cyber-tiel-coder",
-      "description": "Generic helper with the main agent's whole tool set, for when no narrower subagent fits and the task needs decent code. cyber-tiel-coder, 2 slots.",
-      "prompt": "subagents/assistant.md",
-      "groups": ["pc"]
-    },
-    "reviewer-dense": {
-      "provider": "llama-pc",
-      "model": "qwen-27B",
-      "description": "Review a diff or audit files and report findings; no edit/write, but it can read upstream docs on the web. Better judgement than reviewer, slower to read. qwen-27B, 1 slot - nothing else may sit on its model.",
-      "prompt": "subagents/reviewer.md",
-      "tools": ["read", "bash", "web_search", "web_fetch", "codemode"],
-      "groups": ["pc"]
-    },
-    "researcher-dense": {
-      "provider": "llama-pc",
-      "model": "qwen-27B",
-      "description": "Investigate a question that needs reasoning rather than crawling - web, upstream docs, local files - with sources. Best raw reasoning here; the slowest prefill, so no big dumps. qwen-27B, 1 slot.",
-      "prompt": "subagents/researcher.md",
-      "tools": ["read", "bash", "web_search", "web_fetch", "web_interact", "codemode"],
-      "groups": ["pc"]
-    },
-    "assistant-dense": {
-      "provider": "llama-pc",
-      "model": "qwen-27B",
-      "description": "Generic helper with the main agent's whole tool set, for when you really need it to reason a lot. Reads well; assistant-smart reads better. qwen-27B, 1 slot.",
-      "prompt": "subagents/assistant.md",
-      "groups": ["pc"]
-    },
-    "coder-smart": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Implement or fix code with pi's own model behind it: noticeably more capable than coder, and the slowest thing here, so keep it for changes that need real judgement. It works beside the session that spawned it, on that session's own model. qwen-next, 1 slot - the one the main agent sits on; the two wait on each other.",
-      "prompt": "subagents/coder.md",
-      "tools": ["read", "bash", "edit", "write", "codemode"],
       "groups": ["framework"]
     },
-    "reviewer-smart": {
+    "assistant": {
       "provider": "framework",
       "model": "Qwen 3.8 Flash Next",
-      "description": "Review a diff or audit files with pi's own model behind it: noticeably sharper than reviewer and reviewer-dense, and the slowest here. No edit/write, but it can read upstream docs on the web. qwen-next, 1 slot - the one the main agent sits on; the two wait on each other.",
-      "prompt": "subagents/reviewer.md",
-      "tools": ["read", "bash", "web_search", "web_fetch", "codemode"],
-      "groups": ["framework"]
-    },
-    "assistant-smart": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Generic helper with the main agent's whole tool set, on pi's own model: noticeably the most capable here and the slowest, for when no narrower subagent fits and the answer matters. qwen-next, 1 slot - the one the main agent sits on; the two wait on each other.",
+      "description": "Generic helper with the main agent's whole tool set, for when no narrower subagent fits. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
       "prompt": "subagents/assistant.md",
       "groups": ["framework"]
-    },
-    "generalist": {
-      "provider": "llama-pc",
-      "model": "occult-nail",
-      "description": "General-purpose worker for when Cyber-Tiel wobbles or the task wants breadth over code: same family, less quantised, a bit more coherent, but the slowest decode here. occult-nail, 1 slot.",
-      "prompt": "subagents/assistant.md",
-      "tools": ["read", "bash", "edit", "write", "codemode"],
-      "groups": ["pc"]
     },
     "Denji": {
-      "provider": "llama-pc",
-      "model": "sharp-spark",
-      "description": "Mechanical work on a change that is already fully specified: renames, formatting, dependency churn, grepping, triaging logs. Longest context here but still 4B - spell out every step and say when to stop, then verify its report against the tree, because a little model reports steps it never ran. No repo AGENTS.md reaches it, so name the commands to run. sharp-spark, 4 slots.",
+      "provider": "framework",
+      "model": "Qwen 3.8 Flash Next",
+      "description": "Mechanical work on a change that is already fully specified: renames, formatting, dependency churn, grepping, triaging logs. Spell out every step and say when to stop, then verify its report against the tree. No repo AGENTS.md reaches it, so name the commands to run. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
       "prompt": "subagents/worker.md",
       "tools": ["read", "bash", "edit", "write", "codemode"],
-      "groups": ["pc"]
+      "groups": ["framework"]
     },
     "summarizer": {
-      "provider": "llama-pc",
-      "model": "sharp-spark",
-      "description": "Digest what does not fit in the main context - build logs, dumps, long transcripts, whole directories - and report the short version with the parts that matter quoted. Cheapest prefill and the largest window here; 4B, so ask for extraction, not judgement. No repo AGENTS.md reaches it. sharp-spark, 4 slots.",
+      "provider": "framework",
+      "model": "Qwen 3.8 Flash Next",
+      "description": "Digest what does not fit in the main context - build logs, dumps, long transcripts, whole directories - and report the short version with the parts that matter quoted. No repo AGENTS.md reaches it. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
       "prompt": "subagents/summarizer.md",
       "tools": ["read", "bash", "codemode"],
-      "groups": ["pc"]
+      "groups": ["framework"]
     }
   },
   "groups": {
-    "pc": 1,
     "framework": 1
   },
   "slots": {
-    "framework/Qwen 3.8 Flash Next": 1,
-    "llama-pc/cyber-tiel-coder": 2,
-    "llama-pc/occult-nail": 1,
-    "llama-pc/qwen-27B": 1,
-    "llama-pc/sharp-spark": 4
+    "framework/Qwen 3.8 Flash Next": 2
   }
 }

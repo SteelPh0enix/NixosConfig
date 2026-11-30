@@ -27,64 +27,6 @@
           }
         }
       ]
-    },
-    "llama-pc": {
-      "baseUrl": "http://steelph0enix.pc:51536/v1",
-      "api": "openai-completions",
-      "apiKey": "none",
-      "models": [
-        {
-          "id": "cyber-tiel-coder",
-          "reasoning": true,
-          "maxTokens": 32768,
-          "thinkingLevelMap": {
-            "minimal": null,
-            "high": null,
-            "max": null,
-            "xhigh": "xhigh"
-          }
-        },
-        {
-          "id": "occult-nail",
-          "reasoning": true,
-          "maxTokens": 32768,
-          "thinkingLevelMap": {
-            "minimal": null,
-            "high": null,
-            "max": null,
-            "xhigh": "xhigh"
-          }
-        },
-        {
-          "id": "qwen-27B",
-          "reasoning": true,
-          "maxTokens": 32768,
-          "thinkingLevelMap": {
-            "minimal": null,
-            "high": null,
-            "max": null,
-            "xhigh": "xhigh"
-          }
-        },
-        {
-          "id": "lfm",
-          "reasoning": true,
-          "maxTokens": 32768,
-          "thinkingLevelMap": {
-            "xhigh": null,
-            "max": null
-          }
-        },
-        {
-          "id": "sharp-spark",
-          "reasoning": true,
-          "maxTokens": 32768,
-          "thinkingLevelMap": {
-            "xhigh": null,
-            "max": null
-          }
-        }
-      ]
     }
   }
 }

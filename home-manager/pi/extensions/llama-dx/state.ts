@@ -403,7 +403,7 @@ export function view(): { facts: Facts; used: number | null; evaluating: number;
     specAccepted: n.spec?.[0],
     specDrafted: n.spec?.[1],
     ttft: n.ttft,
-    host: shortHost(root!),
+    host: shortHost(root ?? ""),
     slotId: r?.slotId,
     slots: Math.max(r?.slots ?? 1, 1),
     nTokensMax: m?.nmax,

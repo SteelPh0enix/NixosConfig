@@ -14,9 +14,9 @@ import type {
   Theme,
   ThemeColor,
 } from "@earendil-works/pi-coding-agent";
-import { IDLE_AFTER_MS, toSummary, type TaskRecord, type TaskState, type TaskSummary } from "./task-record.ts";
+import { toSummary, type TaskRecord, type TaskState, type TaskSummary } from "./task-record.ts";
 import type { TaskRegistry } from "./task-registry.ts";
-import { activityLine, formatElapsed, formatTokenStats, oneLine, toolBreadcrumb } from "./format.ts";
+import { activityLine, formatElapsed, formatTokenStats, idleLabel, oneLine, slotLabel, toolBreadcrumb } from "./format.ts";
 
 // ---- details shapes (matched by renderResult) -----------------------------
 
@@ -129,9 +129,9 @@ export function renderKillCall(args: { id: string }, theme: Theme): Text {
 
 function taskBlock(task: TaskSummary, theme: Theme, options: { expanded?: boolean } = {}): Text {
   const header = `${task.id} ${theme.fg("dim", "· ")}${theme.fg("accent", task.name)} ${theme.fg("dim", "· ")}${theme.fg("muted", task.model)}`;
-  const idle = task.idle !== undefined && task.idle >= IDLE_AFTER_MS ? theme.fg("warning", ` idle ${formatElapsed(task.idle)}`) : "";
-  const slot = task.slot && task.slot.total > 1 ? theme.fg("muted", ` slot ${task.slot.index}/${task.slot.total}`) : "";
-  const lines = [`${header} ${stateLabel(task.state, theme)} ${theme.fg("dim", formatElapsed(task.elapsed))}${slot}${idle}`];
+  const idle = idleLabel(task.idle);
+  const slot = slotLabel(task.slot);
+  const lines = [`${header} ${stateLabel(task.state, theme)} ${theme.fg("dim", formatElapsed(task.elapsed))}${slot ? theme.fg("muted", ` ${slot}`) : ""}${idle ? theme.fg("warning", ` ${idle}`) : ""}`];
   if (task.error) lines.push(theme.fg("error", `  ${task.error}`));
   if (task.retry) lines.push(theme.fg("warning", `  retrying ${task.retry}`));
   // What it is doing goes on its own line; a settled task only shows its stats when the view is expanded.
@@ -160,11 +160,12 @@ export function renderSpawnResult(
     const message = result.content.find((c) => c.type === "text")?.text ?? "blocked";
     return text(theme.fg("toolTitle", theme.bold("subagent_spawn ")) + theme.fg("error", ` blocked — ${message}`));
   }
+  const slot = slotLabel(d.slot);
   return text(
     theme.fg("toolTitle", theme.bold("subagent_spawn ")) +
       theme.fg("accent", `${d.id} ← ${d.name}`) +
       theme.fg("dim", ` (${d.model})`) +
-      (d.slot && d.slot.total > 1 ? theme.fg("muted", ` · slot ${d.slot.index}/${d.slot.total}`) : "") +
+      (slot ? theme.fg("muted", ` · ${slot}`) : "") +
       theme.fg("muted", " · running"),
   );
 }

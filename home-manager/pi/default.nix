@@ -19,7 +19,6 @@ let
     transport = "auto";
     treeFilterMode = "default";
     enableSkillCommands = true;
-    enableInstallTelemetry = false;
     defaultTools = [ "+codemode" ];
     # reserveTokens also caps the summary; keepRecentTokens survives unsummarized.
     compaction = {
@@ -83,8 +82,6 @@ in
     # time, so no secret is in git.
     "${agentDir}/models.json".source = ./models.json;
     "${agentDir}/APPEND_SYSTEM.md".source = ./APPEND_SYSTEM.md;
-    # Compaction delegated to the summarizer subagent, whose window clips the conversation.
-    "${agentDir}/extensions/compact-delegate".source = ./extensions/compact-delegate;
     "${agentDir}/extensions/llama-compat".source = ./extensions/llama-compat;
     # Prefill/decode progress, KV reuse and speculative-decode acceptance under the input box.
     "${agentDir}/extensions/llama-dx".source = ./extensions/llama-dx;

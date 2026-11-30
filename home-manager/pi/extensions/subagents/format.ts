@@ -82,14 +82,24 @@ export function toolBreadcrumb(task: TaskSummary): string {
   return task.recentTools.map((call) => `${call.isError ? "✗" : ""}${call.name} ${formatDuration(call.durationMs)}`).join(" · ");
 }
 
+/** `slot 2/2` when the model runs several tasks at once, empty for a single-slot model. */
+export function slotLabel(slot: TaskSummary["slot"]): string {
+  return slot && slot.total > 1 ? `slot ${slot.index}/${slot.total}` : "";
+}
+
+/** `idle 1m30s` once a task has been silent past IDLE_AFTER_MS, empty otherwise. */
+export function idleLabel(idle: number | undefined): string {
+  return idle !== undefined && idle >= IDLE_AFTER_MS ? `idle ${formatElapsed(idle)}` : "";
+}
+
 // ---- plain-text task lines (tool `content`, `/subagents`) -----------------
 
 export function formatStatusLine(record: TaskRecord): string {
   const summary = toSummary(record);
-  const idle = summary.idle !== undefined && summary.idle >= IDLE_AFTER_MS ? ` (idle ${formatElapsed(summary.idle)})` : "";
-  const slot = summary.slot && summary.slot.total > 1 ? ` (slot ${summary.slot.index}/${summary.slot.total})` : "";
+  const idle = idleLabel(summary.idle);
+  const slot = slotLabel(summary.slot);
   const doing = activityLine(summary);
-  const activity = doing ? ` — ${doing}${slot}${idle}` : "";
+  const activity = doing ? ` — ${doing}${slot ? ` (${slot})` : ""}${idle ? ` (${idle})` : ""}` : "";
   const err = summary.error ? ` — ${summary.error}` : "";
   return `${record.id} · ${record.name} (${record.model}) · ${summary.state} · ${formatElapsed(summary.elapsed)}${activity}${err}`;
 }

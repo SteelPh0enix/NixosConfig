@@ -61,8 +61,6 @@ instance, so the split counts this pi's tasks only: two pi instances on one mode
   dropped silently — a typo just leaves the subagent short of tools.
 - Each task is its own SDK session, which means the whole extension stack in `~/.pi/agent/extensions` is loaded again
   per task. That reload, not the model, is where most of a spawn's cost goes.
-- The main-session summarizer (`compact-delegate`) is filtered out of that stack by `withoutMainOnlyExtensions`, so a
-  subagent compacts on its own model with pi's default compaction instead of evicting itself to summarize on another.
 
 ## System prompt
 
@@ -240,8 +238,7 @@ What it pins down, mostly with the bugs it was written against:
 - **subagent prompt** — the framing alone when an entry has no `prompt`, and the framing plus role text otherwise;
   setting `customPrompt`, emptying the global append, the context files and the skills, and rebuilding the tool index
   from the snippets (tools without one are left out, and an empty index still says `(none)`); the extension `task.ts`
-  registers asks for `before_agent_start` and stays hidden; `withoutMainOnlyExtensions` drops `compact-delegate` and
-  keeps the rest.
+  registers asks for `before_agent_start` and stays hidden.
 - **system prompt** — the section names all five tools, quotes the group limit and each model's slot count straight
   from the config, lists each subagent under the model it runs on with the roomiest model first, explains a refusal as
   a refusal rather than a queue, and is empty when nothing is configured.

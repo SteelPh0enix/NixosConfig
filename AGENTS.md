@@ -109,25 +109,19 @@ groups, and comments that say *why*, since almost every odd value here is a work
 
 omp has no fleet on this branch: it points at the framework endpoint only. pi's fleet is this.
 
-Most of pi's subagents run on this box's server (provider `llama-pc`), through the `pc` group, which
-allows one model at a time. So a live test of an extension, or a big model swap, is felt on the other machine too,
-and a model left loaded blocks the fleet. The `-smart` trio (`coder-smart`, `reviewer-smart`,
-`assistant-smart`) is the exception: it runs on the framework box's gufo server, the model the main
-session itself uses (provider `framework`), through the `framework` group, also one model at a time.
-That server holds a single 262k slot - the box has no memory for a second one - and the main agent
-permanently sits on it, so the 1 slot `subagents.json` gives the subagents queues on the same one:
-one `-smart` task at a time, the slowest and the most capable thing here.
+All of pi's subagents run on the framework box's LLM server (provider `framework`), the model the main
+session itself uses, through the `framework` group, one model at a time. That server serves two streams
+(`--streams 2` on the framework box, measured to fit) and the main agent permanently sits on one, so the
+2-slot `subagents.json` lets one subagent run beside it; anything more queues.
 
 `models.json` pins `Qwen 3.8 Flash Next` at `contextWindow: 262144`, the one hand-written window in the
-catalog: gufo reports no `n_ctx` in `/models` and no launch args, so `llama-compat` has nothing to read
+catalog: that server reports no `n_ctx` in `/models` and no launch args, so `llama-compat` has nothing to read
 for it and would otherwise fall back to pi's 128K default.
 
 Before testing:
 
-- name an explicit instance instead of the default (`framework` is the framework box's gufo endpoint
-  and pi's default provider — that's the session someone is working in), e.g.
-  `--provider llama-pc --model qwen-27B`;
-- check what's resident and what's queued before loading anything:
+- the catalog has a single model, the default (`framework` - the session someone is working in); a live
+  test shares its slot, so check what is resident and queued on the local router first:
   `curl -s http://steelph0enix.pc:51536/slots`;
 - expect a reload of several GB when the model you want isn't the one loaded — `--models-max 1`.
 
@@ -139,8 +133,6 @@ branch, and the docs are kept identical too. Run the scripts from inside the ext
 directory:
 
 - `subagents/`: `node test-utils/check.mjs` — about a second, no pi running, no model called.
-- `compact-delegate/`: `node test-utils/check.mjs` — offline; its `AGENTS.md` has the way to force a real
-  compaction in an isolated agent dir without touching the live one.
 - `llama-dx/`: `preview.mjs --check` for the layout, `check.mjs` for everything else, `harness.mjs`
   for one real request; `TESTING.md` has the commands and the `tsc` invocation.
 

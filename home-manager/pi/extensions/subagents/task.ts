@@ -13,7 +13,6 @@ import {
   type AgentSessionEvent,
   type ExtensionAPI,
   type InlineExtension,
-  type LoadExtensionsResult,
 } from "@earendil-works/pi-coding-agent";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Model } from "@earendil-works/pi-ai/compat";
@@ -55,18 +54,7 @@ interface StartTaskOptions {
 
 const STATUS_THROTTLE_MS = 1000;
 
-/**
- * Extensions a subagent session must not load: `compact-delegate` asks the summarizer's model to write session
- * summaries, and doing that in a subagent would evict the task's own model from the server. A subagent compacts on
- * its own model, with pi's default compaction.
- */
-const MAIN_ONLY_EXTENSIONS = ["compact-delegate"];
-
-/** Drop the main-session-only extensions before a subagent session is built. Exported for the check. */
-export function withoutMainOnlyExtensions(base: LoadExtensionsResult): LoadExtensionsResult {
-  const isMainOnly = (path: string) => MAIN_ONLY_EXTENSIONS.some((name) => path.includes(name));
-  return { ...base, extensions: base.extensions.filter((ext) => !isMainOnly(ext.path) && !isMainOnly(ext.resolvedPath)) };
-}
+const CHARS_PER_TOKEN = 4;
 
 export class SubagentTask {
   private readonly options: StartTaskOptions;
@@ -132,7 +120,6 @@ export class SubagentTask {
           createCodemodeExtension(),
           subagentPromptExtension(subagentPromptText(config)),
         ],
-        extensionsOverride: withoutMainOnlyExtensions,
       });
       await resourceLoader.reload();
       this.session = (await createAgentSession({
@@ -222,7 +209,7 @@ export class SubagentTask {
         this.note("writing…");
         // What the model has produced so far, counted off the partial message: an estimate, corrected exactly when
         // the turn ends and the provider reports its own figure.
-        record.usage.streaming = Math.round(generatedChars(event.message) / 4);
+        record.usage.streaming = Math.round(generatedChars(event.message) / CHARS_PER_TOKEN);
       }
       // `event.message` is the partial message, so the report reaches the record while it is still being written.
       if (delta === "text_delta") record.lastText = extractText(event.message);
