@@ -53,7 +53,7 @@ const PROBE_WAITS_MS = [2000, 5000, 15000, 30000, 60000];
 export const keyOf = (r: { root: string; instance: string }): string => `${r.root}|${r.instance}`;
 
 /**
- * The server root behind an inference baseUrl, `/v1` stripped. The same helper sits in ../llama-compat/index.ts:
+ * The server root behind an inference baseUrl, `/v1` stripped. The same helper sits in ../local-llm-compat/index.ts:
  * the two extensions are installed side by side but never import each other, so a change to how that root is found
  * belongs in both.
  */
@@ -85,7 +85,7 @@ export const shortHost = (root: string): string => {
 /**
  * llama.cpp answers 401 for everything but `/health` once it runs with `--api-key`, so the three reads below need the
  * key pi sends: models.json keeps it next to the provider's baseUrl, and its absence means an open server. The same
- * helper sits in ../llama-compat/index.ts, so a change to where the key comes from belongs in both.
+ * helper sits in ../local-llm-compat/index.ts, so a change to where the key comes from belongs in both.
  */
 /**
  * How models.json spells a value: `$NAME` or `${NAME}` is that variable of the environment, a leading `!` runs the

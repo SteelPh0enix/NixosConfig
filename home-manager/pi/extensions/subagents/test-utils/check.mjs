@@ -35,7 +35,7 @@ const { TaskRegistry } = await importFrom(SRC, "task-registry.ts");
 const { toSummary, RECENT_OUTPUT_LIMIT } = await importFrom(SRC, "task-record.ts");
 const { killRecord, withTimeout, settle } = await importFrom(SRC, "task-outcome.ts");
 const { oneLine, formatDuration, formatElapsed, formatTokenStats, formatTokens, tailLines, activityLine, toolBreadcrumb } = await importFrom(SRC, "format.ts");
-const { llamaShared, sharedWindow, rebalanceShared } = await importFrom(SRC, "shared-context.ts");
+const { sharedPool, sharedWindow, rebalanceShared } = await importFrom(SRC, "shared-context.ts");
 
 console.log("\nregistry");
 const reg = new TaskRegistry();
@@ -182,9 +182,9 @@ ok("oneLine cuts a long string to limit with a trailing …", oneLine("abcdefghi
 // ---- shared KV pool (shared-context.ts) ----
 
 console.log("\nshared context");
-ok("a model without llama-compat metadata never shares", llamaShared({ id: "m" }) === undefined);
-ok("junk metadata is ignored", llamaShared({ llamaShared: { pool: 0, slots: 4 } }) === undefined && llamaShared({ llamaShared: { pool: 800, slots: 1 } }) === undefined);
-ok("a unified model's pool and slots are read back", JSON.stringify(llamaShared({ llamaShared: { pool: 800, slots: 4 } })) === JSON.stringify({ pool: 800, slots: 4 }));
+ok("a model without local-llm-compat metadata never shares", sharedPool({ id: "m" }) === undefined);
+ok("junk metadata is ignored", sharedPool({ sharedPool: { pool: 0, slots: 4 } }) === undefined && sharedPool({ sharedPool: { pool: 800, slots: 1 } }) === undefined);
+ok("a unified model's pool and slots are read back", JSON.stringify(sharedPool({ sharedPool: { pool: 800, slots: 4 } })) === JSON.stringify({ pool: 800, slots: 4 }));
 ok("one task takes the whole pool", sharedWindow({ pool: 800, slots: 4 }, 1) === 800);
 ok("two tasks split it evenly", sharedWindow({ pool: 800, slots: 4 }, 2) === 400);
 ok("three tasks floor the remainder", sharedWindow({ pool: 800, slots: 4 }, 3) === 266);

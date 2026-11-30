@@ -15,7 +15,7 @@ import { resolveTools, type ResolvedTools, type SubagentConfig } from "./config.
 import type { SubagentContext } from "./context.ts";
 import type { TaskRecord } from "./task-record.ts";
 import { SubagentTask } from "./task.ts";
-import { llamaShared, rebalanceShared, runningOn, sharedWindow } from "./shared-context.ts";
+import { rebalanceShared, runningOn, sharedPool, sharedWindow } from "./shared-context.ts";
 import type { AcquireResult, LeaseRequest } from "./store.ts";
 import { emitStatus, injectCompletion, notifyCompletion, type SpawnDetails } from "./ui.ts";
 
@@ -103,7 +103,7 @@ export async function executeSpawn(
   }
 
   // A unified pool is split across the peers actually running on this model, so one task gets the whole window.
-  const shared = llamaShared(model);
+  const shared = sharedPool(model);
   const taskWindow = sharedWindow(shared, runningOn(registry.all(), config.provider, config.model).length + 1);
 
   // A group's limit counts distinct models; within a model the capacity is that model's own slot count. Every group

@@ -202,13 +202,15 @@ trio behind each other: one task at a time, the slowest and the most capable thi
 llama.cpp preset catalog, or gufo's one slot, is the answer only once another engine has been started
 by hand on top of it.
 
-`models.json` pins `Qwen 3.8 Flash Next` at `contextWindow: 262144`, the one hand-written window in the
-catalog: neither Crucible nor gufo reports an `n_ctx` in `/models`, so `llama-compat` has nothing to
-read for it and would otherwise fall back to pi's 128K default. Both client catalogs also carry
-`compat` overrides for that entry, because Crucible refuses request fields outside its allow list:
-`supportsStore` and (for pi) `supportsDeveloperRole` off, and omp's thinking routed through
-`chat_template_kwargs` (`thinkingFormat: qwen-chat-template`) instead of a top-level
-`preserve_thinking`.
+`models.json` pins `Qwen 3.8 Flash Next` at `contextWindow: 262144`: Crucible's `/health` reports the real
+`context` and stream count, gufo's `/v1/models` reports `context_length` and `input_modalities`, and a
+llama.cpp router's `/models` reports the served `n_ctx` or the preset's `--ctx-size`, so `local-llm-compat`
+fills the window from whichever engine answers and the hand-written value only covers a server that is down.
+The `compat` block is derived per engine too, because Crucible refuses request fields outside its allow list
+(`supportsStore` off, no `developer` role, thinking through a top-level `reasoning_effort` with `none` for
+off) while gufo accepts `developer` and the same effort field. omp's own catalog, outside this repo, still
+carries its hand-written compat: thinking through `chat_template_kwargs` (`thinkingFormat:
+qwen-chat-template`).
 
 Before testing:
 

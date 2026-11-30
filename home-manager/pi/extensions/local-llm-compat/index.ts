@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import { execSync } from "node:child_process";
 import { join } from "node:path";
 
-// pi doesn't know what llama.cpp server actually serves: the served n_ctx after a re-fit, whether the
-// chat template has a thinking switch and which one it reads, whether the instance has a vision projector.
-// This extension reads that from the server and re-registers the configured provider with it, making llama-server
-// the primary source of truth about a model instead of models.json
+// pi doesn't know what the local engine actually serves: a llama.cpp router's n_ctx after a re-fit and the
+// thinking switch its chat template reads, gufo's context_length and modalities, crucible's context and stream
+// count. This extension classifies the server behind each configured provider and re-registers it with the
+// server's own answers, making the engine the primary source of truth about a model instead of models.json
 
 const PROBE_TIMEOUT_MS = 2000;
 /** Its own built-in provider already reads /models and /props; re-registering it would drop its classifiers. */
@@ -37,7 +37,17 @@ type RouterModel = {
   status?: { value?: string; failed?: boolean; args?: string[] };
   meta?: { n_ctx?: number };
   architecture?: { input_modalities?: string[] };
+  /** Who serves it: gufo and crucible name their own engine here, which is how a server is classified. */
+  owned_by?: string;
+  /** gufo's per-session window; a llama.cpp entry reports the same number in meta.n_ctx. */
+  context_length?: number;
 };
+
+type ModelList = { data?: RouterModel[]; crucible_version?: string };
+
+type Health = { status?: string; sessions?: number; context?: number };
+
+type Engine = "llama" | "gufo" | "crucible";
 
 type Served = {
   id: string;
@@ -57,7 +67,7 @@ type Served = {
 type ChatModelConfig = Exclude<ProviderModelConfig, { type: "image" } | { type: "classifier" }>;
 
 /** What this extension records for a concurrent-session extension: the pool a unified model's slots share. */
-type LlamaModelConfig = ChatModelConfig & { llamaShared?: { pool: number; slots: number } };
+type SharedPoolModelConfig = ChatModelConfig & { sharedPool?: { pool: number; slots: number } };
 
 type ModelsJsonCompat = Record<string, unknown>;
 
@@ -198,7 +208,16 @@ function effortMap(efforts: string[]): Record<string, string | null> {
 
 const levelsIn = (efforts: string[]) => PI_EFFORT_LEVELS.filter((level) => efforts.includes(level));
 
-function thinkingPolicy(served: Served): ThinkingPolicy | undefined {
+function thinkingPolicy(engine: Engine, served: Served, model: ModelsJsonModel): ThinkingPolicy | undefined {
+  // gufo and crucible take the OpenAI field itself, `none` included, so it needs no template reading and no kwargs.
+  // The map keeps the levels models.json pins and adds the one pi sends to turn thinking off.
+  if (engine !== "llama")
+    return {
+      reasoning: model.reasoning === true,
+      supportsReasoningEffort: true,
+      thinkingLevelMap: { ...(model.thinkingLevelMap ?? {}), off: "none" },
+      label: "reasoning_effort (top-level)",
+    };
   const template = served.thinking;
   if (!template) return undefined;
   const named = template.efforts.length > 0;
@@ -269,7 +288,7 @@ type ModelsJsonProvider = {
   models?: ModelsJsonModel[];
 };
 
-const debug = process.env.LLAMA_COMPAT_DEBUG === "1" ? (message: string) => process.stderr.write(`llama-compat: ${message}\n`) : () => {};
+const debug = process.env.LOCAL_LLM_COMPAT_DEBUG === "1" ? (message: string) => process.stderr.write(`local-llm-compat: ${message}\n`) : () => {};
 
 /**
  * Turn an inference baseUrl (ends with /v1) into the server root that answers /props and /models.
@@ -294,7 +313,7 @@ function serverRoot(baseUrl: string): string | undefined {
  * rest in a shell and its trimmed stdout is the value - pi reads keys the same way, which is what lets the secret
  * stay in a file outside git - and anything else is the value itself.
  */
-function expandValue(raw: string): string {
+export function expandValue(raw: string): string {
   if (raw.startsWith("!")) {
     try {
       return execSync(raw.slice(1), { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -385,8 +404,22 @@ function parallelOf(args: string[]): number {
   return Number.isSafeInteger(size) && size > 0 ? size : 1;
 }
 
-/** Instances pi can route a configured model to: the preset name, one of its aliases, or the lowercased name. */
-function servedFor(models: RouterModel[], root: string, signal?: AbortSignal): Promise<Served[]> {
+/**
+ * What each engine says about its models. A llama.cpp router answers per preset; gufo lists the served model
+ * with its window and modalities; crucible lists the served id and keeps the window in /health.
+ */
+async function servedFor(engine: Engine, models: RouterModel[], root: string, signal?: AbortSignal): Promise<Served[]> {
+  if (engine !== "llama") {
+    const health = engine === "crucible" ? await getJson<Health>(`${root}/health`, signal) : undefined;
+    return models.map((model) => ({
+      id: model.id,
+      aliases: [],
+      nCtx: engine === "gufo" ? model.context_length : health?.context,
+      parallel: health?.sessions ?? 1,
+      kvUnified: false,
+      vision: engine === "gufo" ? model.architecture?.input_modalities?.includes("image") : undefined,
+    }));
+  }
   return Promise.all(
     models.map(async (model): Promise<Served> => {
       const args = model.status?.args ?? [];
@@ -420,30 +453,43 @@ function match(served: Served[], modelId: string): Served | undefined {
   return served.find((entry) => entry.id === modelId || entry.aliases.includes(modelId) || entry.id === modelId.toLowerCase());
 }
 
+/** What each engine cannot or must not be asked for; the rest of pi's OpenAI defaults hold. */
+const COMMON_COMPAT: ModelsJsonCompat = {
+  supportsStore: false,
+  supportsUsageInStreaming: true,
+  maxTokensField: "max_tokens",
+  supportsLongCacheRetention: false,
+};
+
+function compatFor(engine: Engine): ModelsJsonCompat {
+  switch (engine) {
+    case "llama":
+      return { ...COMMON_COMPAT, supportsDeveloperRole: false, supportsStrictMode: false };
+    case "gufo":
+      return { ...COMMON_COMPAT, supportsDeveloperRole: true, supportsStrictMode: true };
+    case "crucible":
+      return { ...COMMON_COMPAT, supportsDeveloperRole: false, supportsStrictMode: true };
+  }
+}
+
 /**
  * The configured model plus whatever the server says about it. A question the server could not answer
  * (a cold preset, for instance) keeps the configured value.
  */
-function withServedInfo(model: ModelsJsonModel, providerCompat: ModelsJsonCompat | undefined, served: Served): {
-  config: LlamaModelConfig;
+function applyServed(engine: Engine, model: ModelsJsonModel, providerCompat: ModelsJsonCompat | undefined, served: Served): {
+  config: SharedPoolModelConfig;
   added: string[];
   thinking: string;
 } {
   const compat: ModelsJsonCompat = { ...(providerCompat ?? {}), ...(model.compat ?? {}) };
-  const llamaCompat: ModelsJsonCompat = {
-    supportsStore: false,
-    supportsDeveloperRole: false,
-    supportsStrictMode: false,
-    supportsUsageInStreaming: true,
-    maxTokensField: "max_tokens",
-  };
-  const policy = thinkingPolicy(served);
+  const derivedCompat = compatFor(engine);
+  const policy = thinkingPolicy(engine, served, model);
   if (policy) {
     if (policy.thinkingFormat) compat.thinkingFormat = policy.thinkingFormat;
     else delete compat.thinkingFormat;
     if (policy.chatTemplateKwargs) compat.chatTemplateKwargs = policy.chatTemplateKwargs;
     else delete compat.chatTemplateKwargs;
-    llamaCompat.supportsReasoningEffort = policy.supportsReasoningEffort ?? false;
+    derivedCompat.supportsReasoningEffort = policy.supportsReasoningEffort ?? false;
   }
 
   // A hand-written context beats the preset's launch args, which only fill in for a discovered preset; a preset
@@ -466,7 +512,7 @@ function withServedInfo(model: ModelsJsonModel, providerCompat: ModelsJsonCompat
   const added = Object.entries(servedValues)
     .filter(([field, value]) => value !== undefined && JSON.stringify(value) !== JSON.stringify((model as Record<string, unknown>)[field]))
     .map(([field]) => field);
-  for (const [field, value] of Object.entries(llamaCompat)) {
+  for (const [field, value] of Object.entries(derivedCompat)) {
     if (compat[field] !== value) added.push(field);
     compat[field] = value;
   }
@@ -485,7 +531,7 @@ function withServedInfo(model: ModelsJsonModel, providerCompat: ModelsJsonCompat
       ...(model.baseUrl ? { baseUrl: model.baseUrl } : {}),
       ...(model.headers ? { headers: model.headers } : {}),
       ...(model.samplingParams ? { samplingParams: model.samplingParams } : {}),
-      ...(pool !== undefined ? { llamaShared: { pool, slots: served.parallel } } : {}),
+      ...(pool !== undefined ? { sharedPool: { pool, slots: served.parallel } } : {}),
     },
     added,
     thinking: policy?.label ?? "as configured",
@@ -504,7 +550,7 @@ async function readConfiguredProviders(): Promise<Map<string, ModelsJsonProvider
   }
 }
 
-export default async function llamaCompat(pi: ExtensionAPI) {
+export default async function localLlmCompat(pi: ExtensionAPI) {
   const providers = await readConfiguredProviders();
   keys = keysOf(providers);
 
@@ -514,25 +560,46 @@ export default async function llamaCompat(pi: ExtensionAPI) {
       const api = provider.api ?? "openai-completions";
       if (name === BUILTIN_PROVIDER || api !== "openai-completions") return;
       const root = serverRoot(provider.baseUrl ?? declared[0]?.baseUrl ?? "");
-      const router = await getJson<ServerProps>(root ? `${root}/props` : "");
-      if (!root || !isLlamaProps(router)) return;
-      const autoload = router.models_autoload === true;
+      if (!root) return;
 
-      // A provider that declares models keeps exactly those; one that declares nothing is filled from the
-      // presets the router advertises, so a new preset needs no config change.
-      const wanted = (advertised: RouterModel[]): ModelsJsonModel[] =>
+      // A provider that declares models keeps exactly those; one that declares nothing is filled from what
+      // the engine advertises, so a new preset or alias needs no config change.
+      const wanted = (engine: Engine, advertised: RouterModel[], autoload: boolean): ModelsJsonModel[] =>
         declared.length > 0
           ? declared
-          : advertised
-              .filter((model) => routable(model, autoload) && !embeddingOnly(model))
-              .map((model) => ({ id: model.id, name: model.id }));
+          : engine === "llama"
+            ? advertised
+                .filter((model) => routable(model, autoload) && !embeddingOnly(model))
+                .map((model) => ({ id: model.id, name: model.id }))
+            : advertised.map((model) => ({ id: model.id, name: model.id }));
 
       let current: ChatModelConfig[] = [];
       let detail = "";
       const rebuild = async (signal?: AbortSignal): Promise<boolean> => {
-        const advertised = (await getJson<{ data?: RouterModel[] }>(`${root}/models`, signal))?.data ?? [];
-        const served = await servedFor(advertised, root, signal);
-        const models = wanted(advertised);
+        const listing = await getJson<ModelList>(`${root}/v1/models`, signal);
+        if (!listing) return false;
+        // /v1/models comes first because gufo's /props is llama-shaped, so /props alone would call it llama.cpp.
+        let engine: Engine;
+        let autoload = false;
+        if (listing.crucible_version !== undefined || (listing.data ?? []).some((model) => model.owned_by === "crucible"))
+          engine = "crucible";
+        else if ((listing.data ?? []).some((model) => model.owned_by === "gufo")) engine = "gufo";
+        else {
+          const props = await getJson<ServerProps>(`${root}/props`, signal);
+          if (!isLlamaProps(props)) {
+            debug(`${name}: ${root} is not a local engine`);
+            return false;
+          }
+          engine = "llama";
+          autoload = props.models_autoload === true;
+        }
+        // A llama.cpp router keeps its own /models read, whose per-preset shape is the proven one.
+        const advertised =
+          engine === "llama"
+            ? ((await getJson<{ data?: RouterModel[] }>(`${root}/models`, signal))?.data ?? [])
+            : listing.data ?? [];
+        const served = await servedFor(engine, advertised, root, signal);
+        const models = wanted(engine, advertised, autoload);
         // Registering a provider replaces its whole model list, so a single configured model the server does
         // not offer means the provider stays exactly as models.json describes it rather than losing it.
         const missing = models.map((model) => model.id).filter((id) => !match(served, id));
@@ -541,10 +608,10 @@ export default async function llamaCompat(pi: ExtensionAPI) {
           return false;
         }
         const built = models.map((model) =>
-          withServedInfo(model, provider.compat, match(served, model.id) ?? { id: model.id, aliases: [], parallel: 1, kvUnified: false }),
+          applyServed(engine, model, provider.compat, match(served, model.id) ?? { id: model.id, aliases: [], parallel: 1, kvUnified: false }),
         );
         current = built.map((entry) => entry.config);
-        detail = built.map((entry) => `${entry.config.id}: ${entry.added.join(" ") || "nothing new"}, thinking=${entry.thinking}`).join("; ");
+        detail = `${engine}: ${built.map((entry) => `${entry.config.id}: ${entry.config.contextWindow} ctx, ${entry.added.join(" ") || "nothing new"}, thinking=${entry.thinking}`).join("; ")}`;
         return true;
       };
 

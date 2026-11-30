@@ -82,7 +82,7 @@ in
     # time, so no secret is in git.
     "${agentDir}/models.json".source = ./models.json;
     "${agentDir}/APPEND_SYSTEM.md".source = ./APPEND_SYSTEM.md;
-    "${agentDir}/extensions/llama-compat".source = ./extensions/llama-compat;
+    "${agentDir}/extensions/local-llm-compat".source = ./extensions/local-llm-compat;
     # Prefill/decode progress, KV reuse and speculative-decode acceptance under the input box.
     "${agentDir}/extensions/llama-dx".source = ./extensions/llama-dx;
     # web_search against the SearXNG on the framework box, reached through SEARXNG_URL.

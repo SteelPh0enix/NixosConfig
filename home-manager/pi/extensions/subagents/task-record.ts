@@ -61,14 +61,14 @@ export interface TaskRecord {
   usageReported?: boolean;
   /** Whether the completion toast has already fired. */
   notified?: boolean;
-  /** Set when this task's model draws its slots from one shared KV pool (llama-compat metadata). */
-  shared?: LlamaShared;
+  /** Set when this task's model draws its slots from one shared KV pool (local-llm-compat metadata). */
+  shared?: SharedPool;
   /** Live only: the runner driving this task (its SubagentTask). */
   runner?: TaskRunner;
 }
 
 /** A unified llama.cpp pool: the token budget every slot draws from, and how many slots there are. */
-export interface LlamaShared {
+export interface SharedPool {
   pool: number;
   slots: number;
 }

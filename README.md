@@ -101,7 +101,7 @@ the prompt templates in `prompts/`, and its extensions — six directories, each
 | extension | what it does |
 |---|---|
 | [`compact-delegate`](home-manager/pi/extensions/compact-delegate/README.md) | context compaction summarized by another model, with its larger window |
-| [`llama-compat`](home-manager/pi/extensions/llama-compat/README.md) | keeps pi's model catalog honest about what a server really serves |
+| [`local-llm-compat`](home-manager/pi/extensions/local-llm-compat/README.md) | keeps pi's model catalog honest about what llama.cpp, gufo and crucible really serve |
 | [`llama-dx`](home-manager/pi/extensions/llama-dx/README.md) | llama.cpp's diagnostics for the current request, in pi's footer |
 | [`searxng`](home-manager/pi/extensions/searxng/README.md) | `web_search` against the SearXNG instance on this box |
 | [`subagents`](home-manager/pi/extensions/subagents/README.md) | background subagents bound to named models, with concurrency limits |

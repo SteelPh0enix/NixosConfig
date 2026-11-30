@@ -37,11 +37,11 @@ message naming the entry. A group named twice is a mistake, so it is reported an
 
 ## Shared KV pool
 
-A `--kv-unified` llama.cpp preset serves every slot from one pool, and `llama-compat` registers the safe window
+A `--kv-unified` llama.cpp preset serves every slot from one pool, and `local-llm-compat` registers the safe window
 `pool / slots` so no session can overrun the pool. The subagents extension knows which peers are actually running, so
 it hands each one `pool / active` instead: one task gets the whole pool, two split it, and the division is redone from
 the registry whenever a task starts or finishes, or a cold model finally reports its pool. The pool is the
-`llamaShared` metadata `llama-compat` attaches to the model; `--no-kv-unified` models carry none and keep their fixed
+`sharedPool` metadata `local-llm-compat` attaches to the model; `--no-kv-unified` models carry none and keep their fixed
 window. A task whose new slice is smaller than what it already holds compacts on its next request. The slice is
 applied *after* `createAgentSession`: binding the session's own extensions re-registers the provider and resets the
 model to the catalog one, so the model passed at creation is not the one the session ends up with. The registry is per

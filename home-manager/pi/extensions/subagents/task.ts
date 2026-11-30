@@ -20,7 +20,7 @@ import type { SubagentConfig, ResolvedTools } from "./config.ts";
 import { applySubagentPrompt, subagentPromptText } from "./prompt.ts";
 import { formatDuration, oneLine } from "./format.ts";
 import { RECENT_TOOLS_LIMIT, type TaskRecord } from "./task-record.ts";
-import { llamaShared, rebalanceShared } from "./shared-context.ts";
+import { rebalanceShared, sharedPool } from "./shared-context.ts";
 import type { TaskRegistry } from "./task-registry.ts";
 import { settle, type TaskOutcome } from "./task-outcome.ts";
 import type { LeaseStore } from "./store.ts";
@@ -284,7 +284,7 @@ export class SubagentTask {
           : live;
       if (target.contextWindow !== current.contextWindow && !this.aborted) await session.setModel(target);
       // A preset that just loaded may now reveal the pool its slots share: split it across the running peers.
-      const shared = llamaShared(live);
+      const shared = sharedPool(live);
       if (shared) {
         record.shared = shared;
         rebalanceShared(registry.all(), record.provider, record.model, shared);

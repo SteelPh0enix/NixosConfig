@@ -1,19 +1,19 @@
-// Fair sharing of a --kv-unified llama.cpp pool. llama-compat registers the per-slot safe window (`pool / slots`)
+// Fair sharing of a --kv-unified llama.cpp pool. local-llm-compat registers the per-slot safe window (`pool / slots`)
 // so the main session can never overrun it; a subagent, though, can be told how many peers are actually running and
 // take an equal slice of the whole pool instead, so one task runs at the full window and N tasks split it.
 // Node-only: the check loads it directly.
 
-import type { LlamaShared, TaskRecord } from "./task-record.ts";
+import type { SharedPool, TaskRecord } from "./task-record.ts";
 
-/** The pool metadata llama-compat attaches to a unified model; absent for anything else. */
-export function llamaShared(model: unknown): LlamaShared | undefined {
-  const value = (model as { llamaShared?: Partial<LlamaShared> } | undefined)?.llamaShared;
+/** The pool metadata local-llm-compat attaches to a unified model; absent for anything else. */
+export function sharedPool(model: unknown): SharedPool | undefined {
+  const value = (model as { sharedPool?: Partial<SharedPool> } | undefined)?.sharedPool;
   const { pool, slots } = value ?? {};
   return typeof pool === "number" && pool > 0 && typeof slots === "number" && slots > 1 ? { pool, slots } : undefined;
 }
 
 /** One task's equal slice of a pool with `active` tasks on it; undefined when no sharing applies. */
-export function sharedWindow(shared: LlamaShared | undefined, active: number): number | undefined {
+export function sharedWindow(shared: SharedPool | undefined, active: number): number | undefined {
   return shared && active >= 1 ? Math.floor(shared.pool / active) : undefined;
 }
 
@@ -26,7 +26,7 @@ export function runningOn(records: Iterable<TaskRecord>, provider: string, model
  * Recompute the slice for every running task on one model and hand it to each runner. `shared` is a pool just
  * learned (a cold preset that has now loaded); otherwise the pool a running peer already recorded is reused.
  */
-export function rebalanceShared(records: Iterable<TaskRecord>, provider: string, model: string, shared?: LlamaShared): void {
+export function rebalanceShared(records: Iterable<TaskRecord>, provider: string, model: string, shared?: SharedPool): void {
   const running = runningOn(records, provider, model);
   const pool = shared ?? running.find((record) => record.shared)?.shared;
   if (!pool) return;
