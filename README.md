@@ -131,8 +131,8 @@ the palette changes here, that copy is what should be refreshed.
 | `llama-cpp` | `~/llama.cpp` | each machine keeps its own checkout, so the two lock files disagree |
 | `berkeleyMono` | `~/nixos-nonfree/berkeley-mono` | licensed TTFs, not redistributable |
 
-`nix flake update llama-cpp` is a no-op: the working tree *is* the input. `os-update` pulls
-`~/llama.cpp` first, then rebuilds.
+The `llama-cpp` input is a `path:`, so the working tree *is* the input and there is nothing
+to re-pin. `os-update` pulls `~/llama.cpp` first, then rebuilds.
 
 ## secrets/
 
