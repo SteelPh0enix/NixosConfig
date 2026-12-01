@@ -36,7 +36,7 @@ The runs that are more than one command are installed as wrapper scripts by `hom
 | script | does |
 |---|---|
 | `os-rebuild` · `os-rebuild-switch` | `nh os boot` · `nh os switch`, both with `--keep-going` |
-| `os-update` | run `crucible-update` (newest release, both hashes rewritten) and `llama-cpp-update` (pull + re-pin), restart `adguardhome` so the merged filter lists re-apply, then `nh os boot --refresh --commit-lock-file --update` |
+| `os-update` | run `crucible-update` (newest release, both hashes rewritten) and `llama-cpp-update` (pull), restart `adguardhome` so the merged filter lists re-apply, then `nh os boot --refresh --commit-lock-file --update` |
 | `os-repair` | `nh os boot --repair --install-bootloader` |
 | `os-clean` · `os-check` | `nh clean all` · `nix-store --verify --check-contents --repair` |
 
@@ -116,7 +116,7 @@ Two flake inputs are `path:` checkouts living elsewhere, not managed by this fla
 
 | input | path | refresh |
 |---|---|---|
-| `llama-cpp` | `~/llama.cpp` | `llama-cpp-update` pulls it and re-pins it with `nix flake update llama-cpp`; a plain rebuild keeps whatever the lock pinned |
+| `llama-cpp` | `~/llama.cpp` | `llama-cpp-update` pulls it; the working tree *is* the input, so the lock follows it on the next rebuild |
 | `berkeleyMono` | `~/nixos-nonfree/berkeley-mono` | licensed, non-redistributable TTFs, mode 700 |
 
 ## secrets/
