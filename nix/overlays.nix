@@ -4,5 +4,6 @@ inputs: [
   (import ./overlays/flashpoint.nix)
   (import ./overlays/llama-cpp.nix)
   (import ./overlays/ltrace.nix)
+  (import ./overlays/openscad-unstable.nix)
   (import ./overlays/pymediainfo.nix)
 ]

@@ -16,6 +16,8 @@
     keepassxc
     libreoffice
     obsidian
+    openscad-lsp
+    openscad-unstable
     orca-slicer
     prismlauncher
     protonup-qt
