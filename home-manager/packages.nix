@@ -143,6 +143,14 @@
         autosub
         uosc
       ];
+      # pipewire's jack.enable is deprecated (sets a global LD_LIBRARY_PATH);
+      # wrap mpv with pipewire's libjack instead, the way pw-jack does
+      extraMakeWrapperArgs = [
+        "--prefix"
+        "LD_LIBRARY_PATH"
+        ":"
+        "${pkgs.pipewire.jack}/lib"
+      ];
     };
 
     config = {
