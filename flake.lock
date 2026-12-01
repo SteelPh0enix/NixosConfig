@@ -218,8 +218,8 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796136805,
-        "narHash": "sha256-bLpkEAXx28a/mhQeDLa3fzwhaC+aSUSKQpGXXcdkWus=",
+        "lastModified": 1796140406,
+        "narHash": "sha256-Ep9j4j/npWp0WcWgFHvJg7A8FcDj7s/v5p9r2hnUZcU=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
       },
