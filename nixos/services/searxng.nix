@@ -36,6 +36,9 @@ in
       search = {
         # Autocomplete uses duckduckgo.com/ac, which the CAPTCHAs below do not affect.
         autocomplete = "duckduckgo";
+        # Unset upstream behaves as "all", which mixed foreign-language results into English
+        # queries; "auto" detects per caller (checked against the live instance: auto vs all).
+        default_lang = "auto";
         favicon_resolver = "duckduckgo";
         # Without "json" the /search endpoint answers 403 to ?format=json.
         formats = [
@@ -57,12 +60,23 @@ in
           "startpage images"
           # Needs more than the 3s default timeout.
           "wikidata"
+          # google.com answers "access denied" to this exit IP.
+          "google"
+          # Bing collapses long natural-language queries onto one keyword ("best" pulls
+          # debt-collector ads); duckduckgo web and google cse answer them properly.
+          "bing"
+          # Fynd collapses natural-language queries onto one keyword like bing does, and
+          # privacywall was 429-suspended in every test (both measured per-engine, live).
+          "fynd"
+          "privacywall"
+          "yandex"
+          "naver"
         ]
         ++ enabled [
           "duckduckgo web"
-          "bing"
-          "privacywall"
-          "fynd"
+          "google cse"
+          # mwmbl adds a nonprofit independent index; measured on-topic on NL queries.
+          "mwmbl"
         ]
         ++ [
           # Also hits ReadTimeouts at the 3s default.
