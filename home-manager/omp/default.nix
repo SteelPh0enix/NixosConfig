@@ -55,6 +55,7 @@ in
       startup.setupWizard = false;
       # The flake pins the revision; nix decides when omp updates, not the TUI.
       startup.checkUpdate = false;
+      update.auto = false;
 
       composer.shape = "band";
       composer.tokenRate = true;
@@ -133,8 +134,10 @@ in
       # No idle recap: it asks the server's only slot to restate the conversation.
       recap.enabled = false;
 
-      # No telemetry or marketplace traffic leaves the box.
+      # No telemetry, update, or marketplace traffic; model-list GETs remain.
       telemetry.otlpExportEnabled = false;
+      # Spotlight sends tool output and conversation state to cloud.stencil.so.
+      spotlight.experiment.enabled = false;
       dev.autoqa = false;
       dev.autoqaConsent = "denied";
       dev.autoqaPush.endpoint = "";
@@ -148,6 +151,18 @@ in
       images.urls.enabled = false;
     };
   };
+
+  # OMP-scoped env: belt-and-suspenders against a future settings change or a stray
+  # OTEL_* export. OMP reads these from its own .env, so they do not leak to child shells.
+  home.file."${agentDir}/.env".text = ''
+    OTEL_SDK_DISABLED=true
+    OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=none
+    PI_AUTO_QA=0
+    PI_SPOTLIGHT_EXPERIMENT=0
+  '';
+
+  # Stop the Codex client-version npm lookup; we do not use Codex. Bump with omp.
+  home.sessionVariables.PI_AI_CODEX_CLIENT_VERSION = "0.172.0";
 
   # House rules from pi's APPEND_SYSTEM.md, read from the agent dir at every start.
   home.file."${agentDir}/APPEND_SYSTEM.md".source = ./APPEND_SYSTEM.md;
