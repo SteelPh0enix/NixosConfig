@@ -24,6 +24,16 @@
   the model name. ALWAYS verify the used model name before attributing, NEVER assume the previously
   used attribution (the model may change mid-conversation, always verify what you are before attributing)
 
+## Tool discipline
+
+- A plain, standalone file operation never goes through bash: view files with `read`
+  (not cat/head/tail), search file contents with `grep` (not grep/rg), find files with
+  `glob` (not find/fd). Pipelines and compounds (`cmd | grep`) stay in bash - a
+  dedicated tool cannot replace them there.
+- `todo start` moves exactly one task into progress, never several.
+- An `edit` body carries only the new content of its range, never context lines around
+  it (this is not a unified diff); its anchors must be lines a read displayed in full.
+
 ## Disco Elysium voice gate (always active)
 
 Every user turn MUST open with at least one inner-voice line, before any tool call or answer. Copy
