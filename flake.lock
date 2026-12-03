@@ -220,11 +220,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796209273,
-        "narHash": "sha256-uzRxyqWR5maXArfhwbUY65e6xZNYtubSK8Po74g9iXU=",
+        "lastModified": 1796306277,
+        "narHash": "sha256-Yu5vs2jBpuYdo8Zgb3Gqlmu734VvEm/Dc/p4KAJU3fU=",
         "owner": "gufo-org",
         "repo": "gufo",
-        "rev": "fddf55f6590f9ba8c05d9cefb6bad8dc0420ff2e",
+        "rev": "dccecaa7edee75f552e0cc7791e8ecc6b4f93fbf",
         "type": "github"
       },
       "original": {
@@ -240,11 +240,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796206379,
-        "narHash": "sha256-Z+u6dgTfVBXKv9xWGMzQif/OOcCyhJhVuqHYYIzYuA0=",
+        "lastModified": 1796309565,
+        "narHash": "sha256-iWVYnOfaPAyAwOsmObU2mZxdvAm70yruQ+hnThl5syw=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "295f61acff826eaff102259e13a929d6d35bea12",
+        "rev": "782454e2b534532bf0dfbd23227cd9c98a7a7f28",
         "type": "github"
       },
       "original": {
@@ -260,8 +260,8 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796211749,
-        "narHash": "sha256-AUjzvl3eTjP0zpI9+Z7XcqhVx19zomFoYjwaQhHveEQ=",
+        "lastModified": 1796312467,
+        "narHash": "sha256-BMktVAPK6V/jKVUUG5fZBDAf40s7afpGnk/whFsjFNU=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
       },
@@ -487,11 +487,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796209573,
-        "narHash": "sha256-fX6eQFjALH1iq9LWsvJTd36BWTgTss75XA1RKbpVTuA=",
+        "lastModified": 1796311782,
+        "narHash": "sha256-iCp5gORk4js8z0DWP2mQh7kcroO6TmCZYkxChVzdKCw=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "b90846d8f923e747a30250e7a54813a65dcd9f40",
+        "rev": "52b733a8e788d9538263b1705a9eb0780938a374",
         "type": "github"
       },
       "original": {
@@ -506,11 +506,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64_2"
       },
       "locked": {
-        "lastModified": 1795797299,
-        "narHash": "sha256-EevNAo5UMNFm9PqKnBpShkbzw+qUtSgdmd5K+bY/EGc=",
+        "lastModified": 1796299966,
+        "narHash": "sha256-2ED0qTKjbaIRfHq5Y8Rj72gGQHsTWwtDz3/cT5MwHc0=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "fb0fe823539f6d04850f6e34748c01f01f212e1f",
+        "rev": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
         "type": "github"
       },
       "original": {
