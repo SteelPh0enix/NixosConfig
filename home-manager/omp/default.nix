@@ -129,6 +129,10 @@ in
 
       # The interceptor blocks shell calls that a dedicated tool covers, and names the tool.
       bashInterceptor.enabled = true;
+      # omp's stock patterns also match statements inside pipelines and `;`/`&&` chains
+      # (`cmd | grep`), where the suggested tool cannot replace the shell; these narrowed
+      # copies fire only on plain standalone file operations.
+      bashInterceptor.patterns = builtins.fromJSON (builtins.readFile ./bash-interceptor-patterns.json);
       github.enabled = true;
       error.notify = "on";
       # No idle recap: it asks the server's only slot to restate the conversation.
