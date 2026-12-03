@@ -23,6 +23,7 @@
   via Oh-My-Pi", for example "Co-authored by Qwen 3.8 Flash Next via Oh-My-Pi", ommit the provider, just
   the model name. ALWAYS verify the used model name before attributing, NEVER assume the previously
   used attribution (the model may change mid-conversation, always verify what you are before attributing)
+- If you need `sudo` for anything, use `pty` - that way, the user can provide the password.
 
 ## Tool discipline
 
