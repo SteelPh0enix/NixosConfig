@@ -27,6 +27,34 @@
           }
         }
       ]
+    },
+    "llama-pc": {
+      "baseUrl": "http://steelph0enix.pc:51536/v1",
+      "api": "openai-completions",
+      "apiKey": "none",
+      "models": [
+        {
+          "id": "Qwen4 35B A3B",
+          "name": "qwen4",
+          "contextWindow": 286208,
+          "reasoning": true,
+          "maxTokens": 32768,
+          "thinkingLevelMap": {
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "max": "xhigh",
+            "xhigh": "xhigh"
+          },
+          "compat": {
+            "supportsStore": false,
+            "supportsDeveloperRole": false,
+            "supportsLongCacheRetention": false,
+            "thinkingFormat": "qwen"
+          }
+        }
+      ]
     }
   }
 }

@@ -24,15 +24,20 @@ providers:
     baseUrl: http://steelph0enix.pc:51536/v1
     api: openai-completions
     auth: none
+    # Same Qwen-on-llama.cpp wiring as framework: Qwen4's template takes reasoning_effort, so the
+    # effort has to reach it as a template kwarg rather than as a top-level request field.
     compat:
       supportsStore: false
+      thinkingFormat: qwen-chat-template
+      qwenTemplateReasoningEffort: true
       replayReasoningContent: true
+      qwenPreserveThinking: true
     models:
-      - id: "Inkling 2 Mini"
-        contextWindow: 250000
+      - id: "Qwen4 35B A3B"
+        contextWindow: 286208
         maxTokens: 32768
         reasoning: true
         thinking:
           mode: effort
-          # effort strings the Inkling template names; it also takes a 0.0-0.99 float
-          efforts: [minimal, low, medium, high, xhigh]
+          # what Qwen4's template names; it also takes off, which omp reaches through the off level
+          efforts: [low, high, xhigh]
