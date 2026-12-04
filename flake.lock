@@ -218,8 +218,8 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796378864,
-        "narHash": "sha256-zEXZ5I1MiN+u6oV3jMeXYr+4jMUTJRtmwRW+MhJNFe8=",
+        "lastModified": 1796400978,
+        "narHash": "sha256-KoT4dyLcRQfS1UnfJ+CE4kAmY65L+tUkOwb0r+soZsw=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
       },
@@ -413,11 +413,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796346065,
-        "narHash": "sha256-9QhiDk0ig9gxhrCO4o8HGz1ohZOJ2BxLvcR4naP3XP8=",
+        "lastModified": 1796398163,
+        "narHash": "sha256-Af+yZ+yc3h40T0Qh7bOkDYL/ND94T3ZUjDcF41mRpQ0=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "95ebe3e61da61c2d6e1bfaee8e95f604db5312f0",
+        "rev": "78dc634a20cfe806bc3baf5d0649c1a33bb35160",
         "type": "github"
       },
       "original": {
