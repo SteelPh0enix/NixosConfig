@@ -33,7 +33,7 @@ providers:
       replayReasoningContent: true
       qwenPreserveThinking: true
     models:
-      - id: "Qwen4 35B A3B"
+      - id: "Qwen 4 35B A3B"
         contextWindow: 286208
         maxTokens: 32768
         reasoning: true
