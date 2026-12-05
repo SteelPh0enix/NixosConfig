@@ -1,6 +1,7 @@
-# omp's model catalog: the LAN llama.cpp endpoints, kept in step with home-manager/pi/models.json
-# by hand. `thinking.efforts` is omp's `thinkingLevelMap`; `replayReasoningContent` puts the
-# reasoning back on the wire for these hosts.
+# omp's model catalog: the LAN endpoints, kept in step with home-manager/pi/models.json by hand.
+# The two `framework` entries track the two Crucible units, only one of which is up at a time.
+# `thinking.efforts` is omp's `thinkingLevelMap`; `replayReasoningContent` puts the reasoning back
+# on the wire for these hosts.
 providers:
   framework:
     baseUrl: http://steelph0enix.framework:51536/v1
@@ -20,6 +21,13 @@ providers:
         thinking:
           mode: effort
           efforts: [low, medium, xhigh]
+      - id: "Qwen 4 35B A3B"
+        contextWindow: 524288
+        maxTokens: 32768
+        reasoning: true
+        thinking:
+          mode: effort
+          efforts: [low, high, xhigh]
   llama-pc:
     baseUrl: http://steelph0enix.pc:51536/v1
     api: openai-completions
