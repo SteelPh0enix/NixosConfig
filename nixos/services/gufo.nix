@@ -66,6 +66,7 @@ in
     # start, so the port is free and the memory released before the weights load.
     after = [
       "crucible.service"
+      "crucible-qwen4.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
       "network-online.target"
@@ -73,6 +74,7 @@ in
     wants = [ "network-online.target" ];
     conflicts = [
       "crucible.service"
+      "crucible-qwen4.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
     ];
@@ -149,6 +151,7 @@ in
     wantedBy = lib.optionals (settings.defaultLlmEngine == "gufo") [ "multi-user.target" ];
     after = [
       "crucible.service"
+      "crucible-qwen4.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
       "network-online.target"
@@ -156,6 +159,7 @@ in
     wants = [ "network-online.target" ];
     conflicts = [
       "crucible.service"
+      "crucible-qwen4.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
     ];

@@ -202,23 +202,33 @@ in
 
           engine_url=$(printf '%s' "$release" | jq -r '
             .assets[]
-            | select((.name | endswith(".gz")) and (.name | contains("-gfx1151-")))
+            | select((.name | startswith("crucible-engine-")) and (.name | endswith(".gz")))
+            | .browser_download_url' | head -n 1)
+          qwen4_url=$(printf '%s' "$release" | jq -r '
+            .assets[]
+            | select((.name | startswith("crucible-qwen4-")) and (.name | endswith(".gz")))
             | .browser_download_url' | head -n 1)
           [ -n "$engine_url" ] || {
-            ${error "crucible-update: the newest release has no gfx1151 engine asset"}
+            ${error "crucible-update: the newest release has no gfx1151 crucible-engine asset"}
+            exit 1
+          }
+          [ -n "$qwen4_url" ] || {
+            ${error "crucible-update: the newest release has no gfx1151 crucible-qwen4 asset"}
             exit 1
           }
           src_url="https://github.com/jaedync/crucible-strix-halo/archive/refs/tags/v''${version}.tar.gz"
 
           src_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url --unpack "$src_url")")
           engine_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$engine_url")")
+          qwen4_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$qwen4_url")")
 
           sed -i "s|^  version = \"$current\";$|  version = \"$version\";|" "$file"
           sed -i "/^    src = .*fetchFromGitHub {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$src_sri\";|" "$file"
           sed -i "/^    engine = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$engine_sri\";|" "$file"
+          sed -i "/^    qwen4Engine = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$qwen4_sri\";|" "$file"
 
-          ${info "crucible-update: overlay rewritten for the newest release"}
-          ${success "nix/overlays/crucible.nix rewritten; rebuild with nh os switch and commit the file."}
+          ${info "crucible-update: overlay rewritten for the newest release, both engines included"}
+          ${success "nix/overlays/crucible.nix rewritten (source, Flash-Next engine, Qwen4 engine); rebuild with nh os switch and commit the file."}
         '';
       };
     in

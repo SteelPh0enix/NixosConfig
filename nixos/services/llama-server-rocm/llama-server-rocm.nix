@@ -34,6 +34,7 @@ in
     # Conflicts= excludes the others; After= orders their stop ahead of this start.
     after = [
       "crucible.service"
+      "crucible-qwen4.service"
       "llama-server-vulkan.service"
       "gufo.service"
       "gufo-auth.service"
@@ -44,6 +45,7 @@ in
     requires = [ "user@${uid}.service" ];
     conflicts = [
       "crucible.service"
+      "crucible-qwen4.service"
       "llama-server-vulkan.service"
       "gufo.service"
       "gufo-auth.service"

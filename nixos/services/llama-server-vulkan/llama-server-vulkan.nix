@@ -34,6 +34,7 @@ in
     # A start stops the other engines first.
     after = [
       "crucible.service"
+      "crucible-qwen4.service"
       "gufo-auth.service"
       "gufo.service"
       "llama-server-rocm.service"
@@ -42,6 +43,7 @@ in
     wants = [ "network-online.target" ];
     conflicts = [
       "crucible.service"
+      "crucible-qwen4.service"
       "gufo-auth.service"
       "gufo.service"
       "llama-server-rocm.service"

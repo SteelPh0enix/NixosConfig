@@ -52,13 +52,13 @@ groups, and the file's own comment style, which explains *why* rather than *what
 The Vulkan engine is a NixOS unit (`llama-server-vulkan`), built from the `llama-cpp` flake input
 by `nix/overlays/llama-cpp.nix` — Vulkan only, `-march=znver5` (x86-64-v4 is not enough for the
 AVX512 extensions here), LTO — running as the `llm` user with
-`--slots --props --metrics --models-max 1 --webui`. It starts by hand like the other three engines;
+`--slots --props --metrics --models-max 1 --webui`. It starts by hand like the other four engines;
 `settings.defaultLlmEngine` (`nix/settings/llm.nix`) names the one that boots with the system. Keep
 autoload on: with it off the server answers
 `400 "model is not loaded"` instead of loading a named preset. Its process is sandboxed
 (`ProtectSystem=strict`, `ProtectHome=read-only`, `LimitMEMLOCK=infinity`, `MemoryDenyWriteExecute`
 off for the Vulkan JIT, `GGML_VK_VISIBLE_DEVICES=0` because llvmpipe shows up as a second device).
-A start stops the other three engines first (`Conflicts=`/`After=`) so a model loaded here does not
+A start stops the other units first (`Conflicts=`/`After=`) so a model loaded here does not
 land on top of theirs. It authenticates with `secrets/llama-strix-api-key` via `--api-key-file`,
 fed by a systemd credential.
 
@@ -71,23 +71,31 @@ binary from jaedync/crucible-strix-halo, packaged by `nix/overlays/crucible.nix`
 10.1 set (`inputs.gufo.inputs.nixpkgs-rocm10`) rather than nixpkgs' 7.2.4, because that is the runtime
 upstream checked the release engine on; the Python front end comes from that same set, so its glibc and
 libstdc++ are one snapshot with the HIP runtime. It is not built from source: upstream only qualifies
-a source build with the 7.2.4 compiler. It serves Qwen3.8-Flash-Next from the EXL3 4.05 bpw pack
+a source build with the 7.2.4 compiler. One unit per pack, both built from one template: `crucible`
+boots and serves Qwen3.8-Flash-Next from the EXL3 4.05 bpw pack
 (`4.05bpw_h6_ng6` under `/home/crucible/models/qwen/3.8-Flash-Next/`) in **two** 262144-token sessions
 (`--streams ${settings.crucibleStreams}`) - measured 2026-11-25 with both slots filled to ~250k:
 GTT peaked at 94.7 of 124 GiB and nothing OOMed (cgroup `oom_kill 0`, kernel OOM 0, MemAvailable
 floor 18 GiB), so 2 fits; the 2026-11-15 OOM at 92.5 GiB was a second slot on top of GTT a
-SIGKILLed predecessor still held. It binds `llmPort` itself and checks the Bearer key with
-`--api-key-file`, so unlike gufo there is
-no caddy front door: the unit copies `secrets/llama-strix-api-key` into `/var/lib/crucible/api-key`,
-and rotating it means restarting `crucible`. Everything of the engine sits in its own home
-`/home/crucible` (`llm`-owned, 0700): the pack under `models/qwen/3.8-Flash-Next/`, and the
-conversation cache at `/home/crucible/crucible-states` (`--state-dir`, 200 GiB), writable through
+SIGKILLed predecessor still held. `crucible-qwen4` starts by hand and serves Qwen4-35B-A3B from the
+5.05 bpw pack under `/home/crucible/models/qwen/4-35B-A3B/EXL3-5.05bpw` in two 524288-token sessions;
+`CRUCIBLE_DRAFT_HEAD`, `CRUCIBLE_DRAFT_CHAIN` and `CRUCIBLE_PF_LAUNCH_ROWS` stay on the Flash-Next
+unit, because upstream measured Qwen4's adaptive draft head faster and its batched speculation is not
+bit-exact above one session, and the second slot is taken anyway for the concurrency. The two units
+conflict with each other and with the other engines. They bind `llmPort` themselves and check the
+Bearer key with `--api-key-file`, so unlike gufo there is
+no caddy front door: each unit copies `secrets/llama-strix-api-key` into `/var/lib/<unit>/api-key`,
+and rotating it means restarting the unit that is up. Everything of the engines sits in its own home
+`/home/crucible` (`llm`-owned, 0700): the packs under `models/qwen/`, and the conversation caches at
+`/home/crucible/crucible-states` and `/home/crucible/crucible-qwen4-states` (`--state-dir`, 200 GiB
+each), writable through
 `ProtectHome=read-only` by being named in `ReadWritePaths`. Crucible 0.38 accepts a `--state-dir`
 outside `$HOME` but refuses one whose parent chain anyone but its user or root can change, which
-rules out the human-owned `/home/LLMs`, so the unit sets `HOME=/home/crucible` - move that variable
-with the directory, not just the flag. Version and both hashes sit in the overlay, not in a flake input, so
-`nh os switch` needs no network; `crucible-update` resolves the newest release, rewrites those three
-values and leaves the file alone when it is already current.
+rules out the human-owned `/home/LLMs`, so the units set `HOME=/home/crucible` - move that variable
+with the directory, not just the flag. Version and the three hashes (source, Flash-Next engine, Qwen4
+engine) sit in the overlay, not in a flake input, so
+`nh os switch` needs no network; `crucible-update` resolves the newest release, rewrites that version
+and the three hashes, and leaves the file alone when it is already current.
 
 Gufo (`nixos/services/gufo.nix`) is the second engine on the same **51536**: built from the `gufo`
 flake input, serving Qwen3.8-Flash-Next with its shared MTP sidecar. It starts by hand, taking its
@@ -113,7 +121,7 @@ HALO build from halo-box/strix-llama.cpp and the fastest of them on this APU. It
 result into `llm`'s own rootless Docker daemon (`linger` plus the subuid range in
 `nixos/users.nix`). The unit reads its compose from the store (that account cannot read the 0700
 home), publishes `llmPort` and mounts `/home/LLMs` read-only; its preset is
-`llama-server-rocm.ini`. It conflicts with the other three engines; the
+`llama-server-rocm.ini`. It conflicts with the other units; the
 same key reaches it, copied out of the systemd credential into
 `/var/lib/llama-server-rocm/api-key` and passed as `--api-key-file`. It starts by hand: the router
 loads nothing until a request names a preset, and it is the fastest engine when a request does arrive.
@@ -153,7 +161,8 @@ server matches on, so changing it means re-registering.
 `/home/LLMs/llama-server-rocm.ini` (the compose copy comes from the store, so that one needs a
 rebuild), `adguardhome` to force a filter-list update (the merge drops `last_updated`, so the lists
 re-download), `gufo-auth` after rotating the API key (only the front door re-reads it, so gufo
-keeps its weights loaded), `crucible` for the same rotation (it reads the key once at start), and the
+keeps its weights loaded), `crucible` or `crucible-qwen4` for the same rotation (they read the key once
+at start), and the
 cloudflared tunnels when the boot-minute DNS race got them.
 `llama-rocm-image-update` rebuilds the container image, reloads it into `llm`'s daemon, and then
 `llama-server-rocm` needs a restart to run it. `home-manager/pi/subagents.json` and `models.json` are
@@ -198,7 +207,10 @@ session itself uses (provider `framework`), through the `framework` group, also 
 That engine serves two 262k slots (`settings.crucibleStreams`), so one `-smart` task can sit beside
 the main session instead of queueing behind it; `subagents.json`'s 1 slot still serializes the
 trio behind each other: one task at a time, the slowest and the most capable thing here.
-`framework` endpoint is Crucible serving `Qwen 3.8 Flash Next` - the name it serves under exactly; the
+`framework` endpoint is Crucible serving `Qwen 3.8 Flash Next` while `crucible` is up and `Qwen 4 35B
+A3B` while `crucible-qwen4` is - each is the name its unit serves under exactly. The `-smart` trio and
+the pi and omp defaults stay pinned to Flash-Next, so while Qwen4 is up they do not resolve until
+`crucible` is started again; the
 llama.cpp preset catalog, or gufo's one slot, is the answer only once another engine has been started
 by hand on top of it.
 
