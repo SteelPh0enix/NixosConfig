@@ -35,7 +35,7 @@
       "apiKey": "none",
       "models": [
         {
-          "id": "Qwen4 35B A3B",
+          "id": "Qwen 4 35B A3B",
           "name": "qwen4",
           "contextWindow": 286208,
           "reasoning": true,
