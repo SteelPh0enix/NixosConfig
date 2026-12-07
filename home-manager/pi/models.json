@@ -65,7 +65,7 @@
         {
           "id": "Qwen 4 35B A3B",
           "name": "qwen4",
-          "contextWindow": 286208,
+          "contextWindow": 327680,
           "reasoning": true,
           "maxTokens": 32768,
           "thinkingLevelMap": {
