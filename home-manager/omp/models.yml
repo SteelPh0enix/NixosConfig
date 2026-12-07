@@ -42,7 +42,7 @@ providers:
       qwenPreserveThinking: true
     models:
       - id: "Qwen 4 35B A3B"
-        contextWindow: 286208
+        contextWindow: 327680
         maxTokens: 32768
         reasoning: true
         thinking:
