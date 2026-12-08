@@ -200,35 +200,45 @@ in
             exit 0
           fi
 
-          engine_url=$(printf '%s' "$release" | jq -r '
+          server_url=$(printf '%s' "$release" | jq -r '
             .assets[]
-            | select((.name | startswith("crucible-engine-")) and (.name | endswith(".gz")))
+            | select((.name | startswith("crucible-v")) and (.name | endswith(".gz")))
+            | .browser_download_url' | head -n 1)
+          flashnext_url=$(printf '%s' "$release" | jq -r '
+            .assets[]
+            | select((.name | startswith("libcrucible_flashnext-")) and (.name | endswith(".so.gz")))
             | .browser_download_url' | head -n 1)
           qwen4_url=$(printf '%s' "$release" | jq -r '
             .assets[]
-            | select((.name | startswith("crucible-qwen4-")) and (.name | endswith(".gz")))
+            | select((.name | startswith("libcrucible_qwen4-")) and (.name | endswith(".so.gz")))
             | .browser_download_url' | head -n 1)
-          [ -n "$engine_url" ] || {
-            ${error "crucible-update: the newest release has no gfx1151 crucible-engine asset"}
+          [ -n "$server_url" ] || {
+            ${error "crucible-update: the newest release has no crucible-v*-linux-x86_64 asset"}
+            exit 1
+          }
+          [ -n "$flashnext_url" ] || {
+            ${error "crucible-update: the newest release has no gfx1151 flashnext plugin asset"}
             exit 1
           }
           [ -n "$qwen4_url" ] || {
-            ${error "crucible-update: the newest release has no gfx1151 crucible-qwen4 asset"}
+            ${error "crucible-update: the newest release has no gfx1151 qwen4 plugin asset"}
             exit 1
           }
           src_url="https://github.com/jaedync/crucible-strix-halo/archive/refs/tags/v''${version}.tar.gz"
 
           src_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url --unpack "$src_url")")
-          engine_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$engine_url")")
+          server_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$server_url")")
+          flashnext_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$flashnext_url")")
           qwen4_sri=$(nix hash convert --hash-algo sha256 --to sri "$(nix-prefetch-url "$qwen4_url")")
 
           sed -i "s|^  version = \"$current\";$|  version = \"$version\";|" "$file"
           sed -i "/^    src = .*fetchFromGitHub {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$src_sri\";|" "$file"
-          sed -i "/^    engine = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$engine_sri\";|" "$file"
-          sed -i "/^    qwen4Engine = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$qwen4_sri\";|" "$file"
+          sed -i "/^    server = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$server_sri\";|" "$file"
+          sed -i "/^    flashnextPlugin = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$flashnext_sri\";|" "$file"
+          sed -i "/^    qwen4Plugin = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$qwen4_sri\";|" "$file"
 
-          ${info "crucible-update: overlay rewritten for the newest release, both engines included"}
-          ${success "nix/overlays/crucible.nix rewritten (source, Flash-Next engine, Qwen4 engine); rebuild with nh os switch and commit the file."}
+          ${info "crucible-update: overlay rewritten for the newest release, server and both plugins included"}
+          ${success "nix/overlays/crucible.nix rewritten (source, server, Flash-Next plugin, Qwen4 plugin); rebuild with nh os switch and commit the file."}
         '';
       };
     in

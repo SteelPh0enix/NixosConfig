@@ -67,11 +67,13 @@ traverse a 0700 home. The checkout keeps a **symlink** to each preset, so editin
 edit plus a restart of the unit, and no rebuild.
 
 Crucible (`nixos/services/crucible.nix`) is the boot engine and holds the GPU from boot: the release
-binary from jaedync/crucible-strix-halo, packaged by `nix/overlays/crucible.nix` over gufo's own ROCm
-10.1 set (`inputs.gufo.inputs.nixpkgs-rocm10`) rather than nixpkgs' 7.2.4, because that is the runtime
-upstream checked the release engine on; the Python front end comes from that same set, so its glibc and
-libstdc++ are one snapshot with the HIP runtime. It is not built from source: upstream only qualifies
-a source build with the 7.2.4 compiler. One unit per pack, both built from one template: `crucible`
+`crucible` server and its per-family engine plugins (`libcrucible_flashnext.so`,
+`libcrucible_qwen4.so`) from jaedync/crucible-strix-halo, packaged by `nix/overlays/crucible.nix` over
+gufo's own ROCm 10.1 set (`inputs.gufo.inputs.nixpkgs-rocm10`) rather than nixpkgs' 7.2.4, because
+that is the runtime upstream checked the release engine on; the server and plugins come from that
+same set, so their glibc and libstdc++ are one snapshot with the HIP runtime. It is not built from
+source: upstream only qualifies a source build with the 7.2.4 compiler. One unit per pack, both
+built from one template: `crucible`
 boots and serves Qwen3.8-Flash-Next from the EXL3 4.05 bpw pack
 (`4.05bpw_h6_ng6` under `/home/crucible/models/qwen/3.8-Flash-Next/`) in **two** 262144-token sessions
 (`--streams ${settings.crucibleStreams}`) - measured 2026-11-25 with both slots filled to ~250k:
@@ -92,10 +94,10 @@ each), writable through
 `ProtectHome=read-only` by being named in `ReadWritePaths`. Crucible 0.38 accepts a `--state-dir`
 outside `$HOME` but refuses one whose parent chain anyone but its user or root can change, which
 rules out the human-owned `/home/LLMs`, so the units set `HOME=/home/crucible` - move that variable
-with the directory, not just the flag. Version and the three hashes (source, Flash-Next engine, Qwen4
-engine) sit in the overlay, not in a flake input, so
+with the directory, not just the flag. Version and the four hashes (source, server, Flash-Next
+plugin, Qwen4 plugin) sit in the overlay, not in a flake input, so
 `nh os switch` needs no network; `crucible-update` resolves the newest release, rewrites that version
-and the three hashes, and leaves the file alone when it is already current.
+and the four hashes, and leaves the file alone when it is already current.
 
 Gufo (`nixos/services/gufo.nix`) is the second engine on the same **51536**: built from the `gufo`
 flake input, serving Qwen3.8-Flash-Next with its shared MTP sidecar. It starts by hand, taking its

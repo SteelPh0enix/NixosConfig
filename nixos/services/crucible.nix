@@ -34,8 +34,8 @@ let
         --streams ${toString settings.crucibleStreams} \
         --ctx ${toString context} \
         --prefill 4096 \
-        --conversation-cache-mib 9700 \
-        --host-reserve-mib 11264 \
+        --conversation-cache-mib 6144 \
+        --host-reserve-mib 15360 \
         --state-dir ${lib.escapeShellArg statePath} \
         --state-disk-gib 200 \
         --vision \
@@ -85,8 +85,8 @@ let
       wants = [ "network-online.target" ];
       conflicts = [ peer ] ++ otherEngines;
 
-      # The measured run of docs/QUICKSTART.md, step 6, plus py unbuffering for the journal; each
-      # instantiation adds its own model's draft tuning.
+      # The measured run of docs/QUICKSTART.md, step 6; each instantiation adds its own model's
+      # draft tuning.
       environment = {
         # HOME moves with the state folder: llm's real home is on the root filesystem, which has no
         # room for the 200 GiB cache, and 0.38 wants the state folder changeable by `llm` or root
@@ -95,7 +95,6 @@ let
         CRUCIBLE_PLE_HOST = "1";
         CRUCIBLE_COMPACT_STATE = "1";
         CRUCIBLE_PLE_FETCH = "1";
-        PYTHONUNBUFFERED = "1";
       }
       // extraEnvironment;
 
@@ -119,10 +118,11 @@ let
         LimitNOFILE = 65536;
         LimitCORE = 0;
 
-        # Only the host half is in the cgroup: weights and sessions are GTT charged to no unit. 24G
-        # covers the 9.7 GiB conversation cache plus page cache for the n-gram table.
-        MemoryHigh = "20G";
-        MemoryMax = "24G";
+        # Only the host half is in the cgroup: weights and sessions are GTT charged to no unit.
+        # The 6 GiB cache saves only above a 15 GiB reserve, and 18G/20G leaves the rest of the
+        # box room: a storm kills this unit, not the desktop.
+        MemoryHigh = "18G";
+        MemoryMax = "20G";
         MemorySwapMax = "0";
 
         WatchdogSec = 30;
@@ -181,7 +181,7 @@ in
     name = "crucible";
     description = "Crucible engine, Qwen3.8-Flash-Next EXL3 (${settings.llmHost}:${toString settings.llmPort})";
     modelPath = settings.crucibleModelPath;
-    enginePath = "${pkgs.crucible}/share/crucible/engine";
+    enginePath = "${pkgs.crucible}/lib/crucible/libcrucible_flashnext.so";
     servedModel = settings.crucibleServedModelName;
     statePath = settings.crucibleStatePath;
     context = settings.crucibleContext;
@@ -197,7 +197,7 @@ in
     name = "crucible-qwen4";
     description = "Crucible engine, Qwen4-35B-A3B EXL3 (${settings.llmHost}:${toString settings.llmPort})";
     modelPath = settings.crucibleQwen4ModelPath;
-    enginePath = "${pkgs.crucible}/share/crucible/crucible-qwen4";
+    enginePath = "${pkgs.crucible}/lib/crucible/libcrucible_qwen4.so";
     servedModel = settings.crucibleQwen4ServedModelName;
     statePath = settings.crucibleQwen4StatePath;
     context = settings.crucibleQwen4Context;
