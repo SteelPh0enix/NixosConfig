@@ -220,11 +220,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796640393,
-        "narHash": "sha256-wXyA+p0OA6Gs9yH0kiU3HOfsqH44f8juVt/e2dDjmXA=",
+        "lastModified": 1796688718,
+        "narHash": "sha256-E397x3JQvFFFqmhBzOj1KGjxpbjz1Vctm0rX1pu7G2g=",
         "owner": "gufo-org",
         "repo": "gufo",
-        "rev": "720a2b2d9e6900a2efd6111618d308ee7380dac3",
+        "rev": "98952352240f07653f4602d98a3f0feaddb3130d",
         "type": "github"
       },
       "original": {
@@ -240,11 +240,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796619730,
-        "narHash": "sha256-oTnQZxyHhr3Gi29Qv6jkeM8pAI1H3qezzf3M7te2+pQ=",
+        "lastModified": 1796710576,
+        "narHash": "sha256-CtXp+8J+20o1ujJIWB8DDrRlKYeEKhdS8BHajrOI93E=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
+        "rev": "8eb1f6c4d3ab977a0d154dd4f057cdebefaacc1e",
         "type": "github"
       },
       "original": {
@@ -260,8 +260,8 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796640468,
-        "narHash": "sha256-oqwdNcZ1skBkomrPNr7/mHZb6ImF/zb9KrlVAMq9Q24=",
+        "lastModified": 1796725711,
+        "narHash": "sha256-zLg9+fwuT0DFIHe0zxa628fa7nFDKjkUAj2ASySVtgk=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
       },
@@ -487,11 +487,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796630227,
-        "narHash": "sha256-612ykqw57ij5z9yZN70kdNRpStG+JrxmSrILxTXP1TU=",
+        "lastModified": 1796722160,
+        "narHash": "sha256-5ih2IIkcCtK2QkNLoS9qwoHQGUaHfO+MLmSpK3eqABE=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "9866fb8436a34dc32f72b0d3a94a552a67d09a76",
+        "rev": "6649b9ff8e697806a700e938ca0d7adb42fa1137",
         "type": "github"
       },
       "original": {
