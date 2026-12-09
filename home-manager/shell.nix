@@ -26,6 +26,51 @@ let
       meta.description = description;
     };
 
+  # Moves a flake input pinned to a release tag (`github:<repo>/v1.2.3`) to the newest GitHub
+  # release and re-locks just that input. The lock carries the hashes.
+  releaseUpdate =
+    {
+      name,
+      repo,
+      input,
+      post ? "",
+    }:
+    pkgs.writeShellApplication {
+      inherit name;
+      runtimeInputs = [
+        pkgs.coreutils
+        pkgs.curl
+        pkgs.gnused
+        pkgs.jq
+        pkgs.nix
+      ];
+      meta.description = "Move the ${input} flake input to the newest ${repo} release";
+      text = ''
+        cd ${repoPath}
+
+        latest=$(curl -fsSL https://api.github.com/repos/${repo}/releases/latest | jq -r '.tag_name')
+        current=$(sed -n -E 's|.*github:${repo}/(v[0-9.]+)".*|\1|p' flake.nix | head -n 1)
+
+        case "$latest" in
+          v[0-9]*) ;;
+          *)
+            ${error "${name}: the newest ${repo} release has no version tag"}
+            exit 1
+            ;;
+        esac
+        if [ "$latest" = "$current" ]; then
+          printf '\033[1;34m%s\033[0m\n' "${name}: already at $latest"
+          exit 0
+        fi
+
+        printf '\033[1;34m%s\033[0m\n' "${name}: moving $current -> $latest"
+        ${post}
+        sed -i -E "s|github:${repo}/v[0-9.]+|github:${repo}/$latest|" flake.nix
+        nix flake update ${input}
+        printf '\033[1;32m%s\033[0m\n' "${name}: pinned $latest; commit flake.nix and flake.lock"
+      '';
+    };
+
   rsyncFlags = "--archive --recursive --mkpath --verbose --progress --human-readable";
 in
 {
@@ -123,6 +168,23 @@ in
       dockerHere
       llamaCppUpdate
 
+      (releaseUpdate {
+        name = "omp-update";
+        repo = "can1357/oh-my-pi";
+        input = "omp";
+        # The tag carries its own rust-overlay for its `rust-toolchain.toml`; a newer tag with the
+        # old overlay has no binary cache for the toolchain.
+        post = ''
+          overlay=$(curl -fsSL "https://raw.githubusercontent.com/can1357/oh-my-pi/$latest/flake.lock" |
+            jq -r '.nodes["rust-overlay"].locked.rev')
+          if [ "''${#overlay}" -ne 40 ]; then
+            ${error "omp-update: the release flake.lock has no rust-overlay revision"}
+            exit 1
+          fi
+          sed -i -E "s|github:oxalica/rust-overlay/[0-9a-f]{40}|github:oxalica/rust-overlay/$overlay|" flake.nix
+        '';
+      })
+
       (script "os-rebuild" "Build the NixOS system configuration" ''
         ${info "Rebuilding NixOS..."}
         nh os boot --keep-going
@@ -135,8 +197,9 @@ in
         ${success "System rebuild complete, switched to new build."}
       '')
 
-      (script "os-update" "Update llama.cpp and the flake inputs, rebuild, commit flake.lock" ''
+      (script "os-update" "Update omp, llama.cpp and the flake inputs, rebuild, commit flake.lock" ''
         ${info "=== Starting OS Update Sequence ==="}
+        omp-update
         llama-cpp-update
         ${info "Rebuilding NixOS with updated inputs..."}
         nh os boot --keep-going --show-trace --refresh --commit-lock-file --update

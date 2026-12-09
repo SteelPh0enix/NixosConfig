@@ -28,9 +28,10 @@
     # oh-my-pi (`omp`), a pi fork, installed beside pi. Do not make its nixpkgs follow ours: it
     # builds against its own bun2nix/rust pin. Its rust-overlay lock trails the nightly its
     # `rust-toolchain.toml` names, so the revision is pinned too (2026-11-08) - bump it when that
-    # nightly moves.
+    # nightly moves. No binary cache and main moves daily, so the input is pinned to a release tag
+    # and `omp-update` moves it together with that rust-overlay revision.
     omp = {
-      url = "github:can1357/oh-my-pi";
+      url = "github:can1357/oh-my-pi/v19.4.9";
       inputs.rust-overlay = {
         url = "github:oxalica/rust-overlay/51c6dc40d18552701f7c5c62e3f7a5fc899f7132";
         inputs.nixpkgs.follows = "omp/nixpkgs";
