@@ -36,7 +36,7 @@ The runs that are more than one command are installed as wrapper scripts by `hom
 | script | does |
 |---|---|
 | `os-rebuild` · `os-rebuild-switch` | `nh os boot` · `nh os switch`, both with `--keep-going` |
-| `os-update` | run `crucible-update` (newest release, all four hashes rewritten) and `llama-cpp-update` (pull), restart `adguardhome` so the merged filter lists re-apply, then `nh os boot --refresh --commit-lock-file --update` |
+| `os-update` | run `crucible-update` (newest release, all four hashes rewritten), `omp-update` and `gufo-update` (newest release tags), and `llama-cpp-update` (pull), restart `adguardhome` so the merged filter lists re-apply, then `nh os boot --refresh --commit-lock-file --update` |
 | `os-repair` | `nh os boot --repair --install-bootloader` |
 | `os-clean` · `os-check` | `nh clean all` · `nix-store --verify --check-contents --repair` |
 
@@ -82,8 +82,9 @@ time.
   start of any unit stops the others first. `clanker.steelph0enix.dev` reaches whichever unit is up,
   and all five authenticate with the same API key: Crucible checks it itself, gufo through gufo-auth,
   the caddy front door on 51536 that took over when gufo 0.31 dropped its own `--api-key`. Gufo is
-  built from its flake, so a version bump is a local build; Crucible is a release binary run on gufo's
-  ROCm 10.1 package set, so a bump is `crucible-update` and a rebuild.
+  built from its flake, pinned to a release tag, so a version bump is `gufo-update` and a local build;
+  Crucible is a release binary run on gufo's ROCm 10.1 package set, so a bump is `crucible-update` and
+  a rebuild.
 - **The ROCm container** (`nixos/services/llama-server-rocm/`) is the retained-PM4 ROCm/HIP build
   from halo-box/strix-llama.cpp, the fastest of them on this APU. It starts by hand, and like the
   Vulkan router it loads nothing until a request names its preset. Its image

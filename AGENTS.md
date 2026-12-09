@@ -40,7 +40,10 @@ groups, and the file's own comment style, which explains *why* rather than *what
 - Run `nix flake update` casually. `pi` has no binary cache, so it costs minutes of local building;
   `llama-cpp` and `berkeleyMono` are `path:` inputs pinned by narHash in `flake.lock`, so
   `nix flake update <input>` re-pins the current directory - `llama-cpp-update` does that for llama.cpp
-  (see the README). The kernel is `linuxPackages_xanmod_latest` from cache.nixos.org, so a `nixpkgs`
+  (see the README). `omp` and `gufo` have no cache either and rebuild for ~15 and ~10 minutes, so both
+  are pinned to a release tag in `flake.nix`; `nix flake update` leaves them where they are, and
+  `omp-update` / `gufo-update` move them to the newest release. The kernel is
+  `linuxPackages_xanmod_latest` from cache.nixos.org, so a `nixpkgs`
   bump normally just substitutes it; the `nix-cachyos-kernel` flake is gone because its author's
   cache and Hydra were compromised. If a kernel must be frozen, the pin goes in `flake.nix` with the
   reasoning, not quietly in `flake.lock`. `gufo` has no cache either, so it is the expensive input.
