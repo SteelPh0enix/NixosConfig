@@ -31,7 +31,7 @@
     # nightly moves. No binary cache and main moves daily, so the input is pinned to a release tag
     # and `omp-update` moves it together with that rust-overlay revision.
     omp = {
-      url = "github:can1357/oh-my-pi/v19.4.9";
+      url = "github:can1357/oh-my-pi/v19.4.11";
       inputs.rust-overlay = {
         url = "github:oxalica/rust-overlay/51c6dc40d18552701f7c5c62e3f7a5fc899f7132";
         inputs.nixpkgs.follows = "omp/nixpkgs";
