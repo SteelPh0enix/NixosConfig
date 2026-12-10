@@ -51,8 +51,8 @@ with "flake does not provide attribute … homeConfigurations".
 
 `os-rebuild`, `os-rebuild-switch`, `os-update`, `os-repair`, `os-clean`, `os-check` wrap those with
 `--keep-going`, `--refresh`, `--commit-lock-file` and friends; they are defined in
-`home-manager/shell.nix`. `os-update` moves the pinned `omp` release and pulls llama.cpp before the
-rebuild. `nh clean` runs daily as a timer.
+`home-manager/shell.nix`. `os-update` moves the pinned `omp` release before the rebuild, and both it
+and `os-repair` run `llama-cpp-check` first. `nh clean` runs daily as a timer.
 
 ## What runs
 
@@ -133,7 +133,8 @@ the palette changes here, that copy is what should be refreshed.
 | `berkeleyMono` | `~/nixos-nonfree/berkeley-mono` | licensed TTFs, not redistributable |
 
 The `llama-cpp` input is a `path:`, so the working tree *is* the input and there is nothing
-to re-pin. `os-update` pulls `~/llama.cpp` first, then rebuilds.
+to re-pin. Its perf branch is rebased onto `origin/master` by hand; `llama-cpp-check` only fetches
+`master` and reports how far the checkout has drifted before a rebuild.
 
 ## secrets/
 

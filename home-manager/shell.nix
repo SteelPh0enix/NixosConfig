@@ -150,23 +150,31 @@ in
         '';
       };
 
-      llamaCppUpdate = script "llama-cpp-update" "Pull the latest llama.cpp checkout" ''
+      # The `llama-cpp` input is a `path:`, so the working tree is the input and the perf branch is
+      # rebased onto origin/master by hand. Nothing to pull: report what the build will use.
+      llamaCppCheck = script "llama-cpp-check" "Check the llama.cpp checkout before a rebuild" ''
         dir="''${LLAMA_CPP_REPO_PATH:-${llamaCppPath}}"
         if [ ! -d "$dir/.git" ]; then
           ${error "No llama.cpp checkout found"}
           exit 1
         fi
-        if ! git -C "$dir" diff --quiet; then
-          ${warning "Uncommitted changes in the llama.cpp checkout - the pull may conflict."}
+        if ! git -C "$dir" diff --quiet || ! git -C "$dir" diff --cached --quiet; then
+          ${warning "Uncommitted changes in the llama.cpp checkout - they go into the build as they are."}
         fi
-        ${info "Pulling llama.cpp updates..."}
-        git -C "$dir" pull
-        ${success "llama.cpp updated."}
+        git -C "$dir" fetch --quiet origin master
+        branch=$(git -C "$dir" rev-parse --abbrev-ref HEAD)
+        ahead=$(git -C "$dir" rev-list --count origin/master..HEAD)
+        behind=$(git -C "$dir" rev-list --count HEAD..origin/master)
+        printf '\033[1;34m%s\033[0m\n' "llama.cpp: $branch, $ahead commits on top of origin/master, $behind missing."
+        if [ "$behind" -gt 0 ]; then
+          ${warning "The llama.cpp checkout is behind origin/master - rebase it before the rebuild."}
+        fi
+        ${success "llama.cpp checkout checked."}
       '';
     in
     [
       dockerHere
-      llamaCppUpdate
+      llamaCppCheck
 
       (releaseUpdate {
         name = "omp-update";
@@ -197,10 +205,10 @@ in
         ${success "System rebuild complete, switched to new build."}
       '')
 
-      (script "os-update" "Update omp, llama.cpp and the flake inputs, rebuild, commit flake.lock" ''
+      (script "os-update" "Update omp and the flake inputs, rebuild, commit flake.lock" ''
         ${info "=== Starting OS Update Sequence ==="}
         omp-update
-        llama-cpp-update
+        llama-cpp-check
         ${info "Rebuilding NixOS with updated inputs..."}
         nh os boot --keep-going --show-trace --refresh --commit-lock-file --update
         ${success "=== OS Update done! ==="}
@@ -223,7 +231,7 @@ in
 
       (script "os-repair" "Rebuild the whole OS, repair nix store and install bootloader." ''
         ${info "=== Starting OS Update Sequence ==="}
-        llama-cpp-update
+        llama-cpp-check
         ${info "Rebuilding NixOS with updated inputs..."}
         nh os boot --keep-going --repair --show-trace --install-bootloader
         ${success "=== OS Update done! ==="}
