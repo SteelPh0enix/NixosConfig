@@ -3,7 +3,7 @@
 # one set keeps its glibc, libstdc++ and HIP runtime a single snapshot.
 inputs: _final: prev:
 let
-  version = "0.44.0";
+  version = "0.44.4";
   rocm = import inputs.gufo.inputs.nixpkgs-rocm10.outPath {
     inherit (prev.stdenv.hostPlatform) system;
   };
@@ -17,22 +17,22 @@ in
       owner = "jaedync";
       repo = "crucible-strix-halo";
       tag = "v${version}";
-      hash = "sha256-YVLBskWzov8HvENEsFtyeES4Z2PutOzcK8NfBP5eOgU=";
+      hash = "sha256-WQmqllfHEZsW1kEk4t3aUiRuyXnVwx+jz0JhMCORJ7U=";
     };
 
     server = rocm.fetchurl {
       url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/crucible-v${version}-linux-x86_64.gz";
-      hash = "sha256-yoPE8OusPu6YI1jWKYSxfUalPR24JaIhZXzdSOqkNkE=";
+      hash = "sha256-e2Lka4Fjk+EijGDOPkqkBoYf4WzPziQ0LbkDKolRaIs=";
     };
 
     flashnextPlugin = rocm.fetchurl {
       url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/libcrucible_flashnext-v${version}-gfx1151-rocm7.2-linux-x86_64.so.gz";
-      hash = "sha256-j0YD4wbu+O4POMsYWfcrE7i9G7ssE52VREART9kB1rE=";
+      hash = "sha256-6gnrwINOo9bsNnKf9HbDBB+npVgNHjio/PHBjhOHDkg=";
     };
 
     qwen4Plugin = rocm.fetchurl {
       url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/libcrucible_qwen4-v${version}-gfx1151-rocm7.2-linux-x86_64.so.gz";
-      hash = "sha256-/SqUgp4Yn34+f/nFhz3U1VTyuJlYtv36VBK7hX8dRq4=";
+      hash = "sha256-90TPZ3jL5o9jOYSoInZIQB++trAhQqzo+To81GIYgk4=";
     };
 
     nativeBuildInputs = [
