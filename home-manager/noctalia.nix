@@ -323,7 +323,7 @@
             placement_width = 2560.0;
             rotation = 0.0;
             settings = {
-              background_color = "surface_variant";
+              background_color = "surface_container";
               background_opacity = 0.88;
               background_radius = 12.0;
               center_password_text = false;
@@ -334,6 +334,8 @@
               show_keyboard_layout = true;
               show_login_button = true;
               show_media = true;
+              show_media_controls = true;
+              show_password_reveal = true;
               show_session_buttons = true;
               show_unlock_hint = true;
               show_weather = true;
@@ -350,7 +352,7 @@
             placement_width = 2560.0;
             rotation = 0.0;
             settings = {
-              background_color = "surface_variant";
+              background_color = "surface_container";
               background_opacity = 0.88;
               background_radius = 12.0;
               center_password_text = false;
@@ -361,6 +363,8 @@
               show_keyboard_layout = true;
               show_login_button = true;
               show_media = true;
+              show_media_controls = true;
+              show_password_reveal = true;
               show_session_buttons = true;
               show_unlock_hint = true;
               show_weather = true;
@@ -395,12 +399,24 @@
               format = "{:%H:%M}\n{:%A %d.%m.%Y}";
             };
           };
+          "lockscreen-widget-0000000000000001" = {
+            type = "calendar";
+            output = "DP-2";
+            cx = 1280.0;
+            cy = 432.0;
+            box_width = 0.0;
+            box_height = 0.0;
+            placement_width = 2560.0;
+            placement_height = 1440.0;
+            rotation = 0.0;
+          };
         };
         widget_order = [
           "lockscreen-clock@DP-1"
           "lockscreen-clock@DP-2"
           "lockscreen-login-box@DP-2"
           "lockscreen-login-box@DP-1"
+          "lockscreen-widget-0000000000000001"
         ];
       };
 
