@@ -261,8 +261,8 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796922071,
-        "narHash": "sha256-QkCBVw2TENT310U8fgCLb33+MgdRIMC1vLyHxGVQVWA=",
+        "lastModified": 1796982467,
+        "narHash": "sha256-UhQgLI41DdSVsjq9OGFVYyaeAs5Cj+QHCW8K8jcb8DU=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
       },
@@ -508,11 +508,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64_2"
       },
       "locked": {
-        "lastModified": 1796849144,
-        "narHash": "sha256-TXIHwgGwwzD1bA2OSquy9t3pR2bqOX5+lBshIEy+HQw=",
+        "lastModified": 1796937567,
+        "narHash": "sha256-5YdBrtbIxbu39/wpbaUir3T+KinU9EXUX0ITymLch8o=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "1a6ac0bd5f435e21e35f1f9314ac24765664820d",
+        "rev": "85d8aa1104042064da11f68c1f77cbd931dbb769",
         "type": "github"
       },
       "original": {
