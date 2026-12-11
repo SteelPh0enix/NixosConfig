@@ -1,4 +1,5 @@
 {
+  inputs,
   pkgs,
   settings,
   ...
@@ -32,6 +33,13 @@
     user = settings.userName;
     command = "${pkgs.niri}/bin/niri-session";
   };
+
+  # Luciole ships an xdg-desktop-portal FileChooser backend: prefer it for Open/Save
+  # dialogs, gtk staying as fallback. The rest of the niri portal config is untouched.
+  xdg.portal.extraPortals = [
+    inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = "luciole;gtk";
 
   # Electron apps otherwise fall back to XWayland.
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
