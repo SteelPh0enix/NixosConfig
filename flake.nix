@@ -24,6 +24,10 @@
     };
 
     pi.url = "github:earendil-works/pi/stable";
+    # Luciole, the Noctalia project's native Wayland file manager; not in nixpkgs. Pinned to a
+    # release tag like omp, and deliberately no nixpkgs.follows: the noctalia cachix cache is
+    # keyed to luciole's own nixpkgs pin, so following ours would make every build a cache miss.
+    luciole.url = "github:noctalia-dev/luciole/v1.1.0";
 
     # oh-my-pi (`omp`), a pi fork, installed beside pi. Do not make its nixpkgs follow ours: it
     # builds against its own bun2nix/rust pin. Its rust-overlay lock trails the nightly its

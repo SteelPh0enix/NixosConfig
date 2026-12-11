@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, settings, ... }:
 {
   # https://docs.noctalia.dev/v5
   programs.noctalia = {
@@ -91,6 +91,11 @@
         enabled = true;
         lock_before_suspend = true;
         fingerprint = false; # no fprintd on this host
+        # swaybg owns the desktop wallpaper, so with wallpaper.enabled = false an empty
+        # lockscreen wallpaper renders opaque black. The image is the fallback; blurred_desktop
+        # blurs the live desktop over it when the capture succeeds.
+        blurred_desktop = true;
+        wallpaper = "/home/${settings.userName}/Pictures/Wallpapers/pillars-of-creation.jpg";
       };
 
       idle = {
@@ -300,7 +305,7 @@
       };
 
       lockscreen_widgets = {
-        enabled = false;
+        enabled = true;
         grid = {
           cell_size = 16;
           major_interval = 4;
@@ -362,8 +367,38 @@
             };
             type = "login_box";
           };
+          "lockscreen-clock@DP-1" = {
+            type = "clock";
+            output = "DP-1";
+            cx = 1280.0;
+            cy = 140.0;
+            box_width = 480.0;
+            box_height = 140.0;
+            placement_width = 2560.0;
+            placement_height = 1440.0;
+            rotation = 0.0;
+            settings = {
+              format = "{:%H:%M}\n{:%A %d.%m.%Y}";
+            };
+          };
+          "lockscreen-clock@DP-2" = {
+            type = "clock";
+            output = "DP-2";
+            cx = 1280.0;
+            cy = 140.0;
+            box_width = 480.0;
+            box_height = 140.0;
+            placement_width = 2560.0;
+            placement_height = 1440.0;
+            rotation = 0.0;
+            settings = {
+              format = "{:%H:%M}\n{:%A %d.%m.%Y}";
+            };
+          };
         };
         widget_order = [
+          "lockscreen-clock@DP-1"
+          "lockscreen-clock@DP-2"
           "lockscreen-login-box@DP-2"
           "lockscreen-login-box@DP-1"
         ];

@@ -5,7 +5,6 @@
     drawio
     dxvk
     element-desktop
-    file-roller # archive default; thunar-archive-plugin drives it
     # freecad
     gimp
     hardinfo2

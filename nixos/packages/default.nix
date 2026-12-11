@@ -16,7 +16,7 @@
   programs.cpu-energy-meter.enable = true;
   programs.dconf.enable = true;
 
-  # Thunar does not pull the D-Bus thumbnailer in, and shows generic icons without it.
+  # D-Bus thumbnailer for the GTK file-chooser portal and other GTK apps.
   services.tumbler.enable = true;
 
   programs.direnv.enable = true;
@@ -47,15 +47,6 @@
   programs.screen.enable = true;
   programs.ssh.startAgent = true;
   programs.tcpdump.enable = true;
-
-  # System-wide so volman and D-Bus integration work (home-manager has no thunar option).
-  programs.thunar = {
-    enable = true;
-    plugins = with pkgs; [
-      thunar-archive-plugin
-      thunar-volman
-    ];
-  };
 
   programs.obs-studio = {
     enable = true;

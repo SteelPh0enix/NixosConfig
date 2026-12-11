@@ -13,6 +13,7 @@
     ./packages.nix
     ./fonts.nix
     ./nonfree-fonts.nix
+    ./luciole.nix
     ./niri
     ./noctalia.nix
     ./swaybg.nix
