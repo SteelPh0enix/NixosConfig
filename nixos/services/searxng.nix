@@ -77,13 +77,6 @@ in
           "google cse"
           # mwmbl adds a nonprofit independent index; measured on-topic on NL queries.
           "mwmbl"
-        ]
-        ++ [
-          # Also hits ReadTimeouts at the 3s default.
-          {
-            name = "wikipedia";
-            timeout = 6.0;
-          }
         ];
     };
   };
