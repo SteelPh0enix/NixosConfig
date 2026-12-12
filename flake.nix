@@ -29,14 +29,14 @@
     # Gufo engine for Strix Halo; nix/overlays.nix maps `release` onto pkgs.gufo. No binary cache,
     # so it is pinned to a release tag: every main commit drags a ~10 minute ROCm rebuild along.
     # `gufo-update` moves the tag.
-    gufo.url = "github:gufo-org/gufo/v0.41.0";
+    gufo.url = "github:gufo-org/gufo/v0.42.0";
 
     # oh-my-pi (`omp`), a pi fork; omp reads and writes only ~/.omp. Do not make its nixpkgs follow
     # ours: it builds against its own pin. Keep the rust-overlay revision in step with its
     # `rust-toolchain.toml`. No binary cache and main moves daily, so it is pinned to a release
     # tag; `omp-update` moves the tag and the rust-overlay revision together.
     omp = {
-      url = "github:can1357/oh-my-pi/v19.4.11";
+      url = "github:can1357/oh-my-pi/v19.5.1";
       inputs.rust-overlay = {
         url = "github:oxalica/rust-overlay/51c6dc40d18552701f7c5c62e3f7a5fc899f7132";
         inputs.nixpkgs.follows = "omp/nixpkgs";
