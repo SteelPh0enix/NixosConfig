@@ -45,6 +45,8 @@ let
     "registry.npmjs.org"
     "pypi.org"
     "files.pythonhosted.org"
+    # osv-scanner (dev audit) queries the OSV API once the repo tracks a lockfile it understands.
+    "api.osv.dev"
     # Modrinth/CurseForge reads and jar downloads for pack CI: packwiz refresh/export, modlist and license audit.
     "api.modrinth.com"
     "cdn.modrinth.com"
