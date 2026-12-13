@@ -55,6 +55,26 @@ in
     };
   };
 
+  # A prune deletes the network while the daemon runs, and nothing else brings it back;
+  # the idempotent script doubles as a watchdog on a timer.
+  systemd.services.ci-network-watchdog = {
+    description = "Recreate the CI job bridge if it went missing";
+    after = [ "docker.service" ];
+    requires = [ "docker.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = ensureBridge;
+    };
+  };
+
+  systemd.timers.ci-network-watchdog = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "1m";
+      OnUnitActiveSec = "1m";
+    };
+  };
+
   # The daemon rebuilds DOCKER-USER from nothing on start, so re-run the idempotent script.
   systemd.services.docker.serviceConfig.ExecStartPost = [
     (pkgs.writeShellScript "ci-network-retry" ''
