@@ -81,16 +81,14 @@
   # The actions cache never expires on its own.
   systemd.services."ci-runner-cache-prune" = {
     description = "Prune the CI runner's actions cache";
-    path = with pkgs; [
-      findutils
-      coreutils
-    ];
     serviceConfig = {
       Type = "oneshot";
       # One cache entry is a directory; the buckets themselves stay.
+      # systemd resolves a bare ExecStart name against its own PATH, not the
+      # unit's, so both binaries are absolute.
       ExecStart = [
-        "find /var/lib/ci-runner/framework/.cache/act -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf -- {} +"
-        "find /var/lib/ci-runner/framework/.cache/act -mindepth 2 -maxdepth 2 -type d -mtime +14 -exec rm -rf -- {} +"
+        "${pkgs.findutils}/bin/find /var/lib/ci-runner/framework/.cache/act -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec ${pkgs.coreutils}/bin/rm -rf -- {} +"
+        "${pkgs.findutils}/bin/find /var/lib/ci-runner/framework/.cache/act -mindepth 2 -maxdepth 2 -type d -mtime +14 -exec ${pkgs.coreutils}/bin/rm -rf -- {} +"
       ];
     };
   };
