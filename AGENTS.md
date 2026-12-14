@@ -97,10 +97,19 @@ each), writable through
 `ProtectHome=read-only` by being named in `ReadWritePaths`. Crucible 0.38 accepts a `--state-dir`
 outside `$HOME` but refuses one whose parent chain anyone but its user or root can change, which
 rules out the human-owned `/home/LLMs`, so the units set `HOME=/home/crucible` - move that variable
-with the directory, not just the flag. Version and the four hashes (source, server, Flash-Next
-plugin, Qwen4 plugin) sit in the overlay, not in a flake input, so
-`nh os switch` needs no network; `crucible-update` resolves the newest release, rewrites that version
-and the four hashes, and leaves the file alone when it is already current.
+with the directory, not just the flag. Version and both hashes (source checkout, release bundle) sit
+in the overlay, not in a flake input, so `nh os switch` needs no network; `crucible-update` resolves
+the newest release, rewrites that version and both hashes, and leaves the file alone when it is
+already current.
+
+Release bundles since 0.44.21 are built with ROCm 10.2, but no 10.2 set exists to point at: nixpkgs
+master is still 7.2.4 (the 10.1 PRs are closed unmerged), gufo's fork carries only `rocm-10.1`, and
+the `therock-10.2` tag on ROCm/TheRock has no binary assets. The 10.1 runtime runs the bundle - every
+`hip*`/`hsa_*` symbol it leaves undefined is exported by `clr-10.1`, and the APIs HIP added in 10.2
+are not referenced - so a release that does need 10.2 shows up first as an undefined symbol against
+`clr-10.1`. If that happens, the options are bumping `rocm-modules/10` in gufo's fork (version and
+`therock-10.2` tags and hashes, the llvm fork included, which drags a gufo rebuild) or vendoring AMD's
+binary runtime, which breaks the one-package-set rule this overlay exists for.
 
 Gufo (`nixos/services/gufo.nix`) is the second engine on the same **51536**: built from the `gufo`
 flake input, serving Qwen3.8-Flash-Next with its shared MTP sidecar. It starts by hand, taking its

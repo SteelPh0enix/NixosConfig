@@ -3,7 +3,7 @@
 # one set keeps its glibc, libstdc++ and HIP runtime a single snapshot.
 inputs: _final: prev:
 let
-  version = "0.44.7";
+  version = "0.44.23";
   rocm = import inputs.gufo.inputs.nixpkgs-rocm10.outPath {
     inherit (prev.stdenv.hostPlatform) system;
   };
@@ -17,26 +17,16 @@ in
       owner = "jaedync";
       repo = "crucible-strix-halo";
       tag = "v${version}";
-      hash = "sha256-NhodfRqvFGOYw6jJw16viOE709VWnoUsan6FnlazUo8=";
+      hash = "sha256-LQAqPd4NO/BNNIcDQzVKbWHOLvJ/e8DgO6krxoA6KQE=";
     };
 
-    server = rocm.fetchurl {
-      url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/crucible-v${version}-linux-x86_64.gz";
-      hash = "sha256-QiKdDXfHNsmaxHJ5w2yCz5lq8HSEbOErpzpTZBRG000=";
-    };
-
-    flashnextPlugin = rocm.fetchurl {
-      url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/libcrucible_flashnext-v${version}-gfx1151-rocm7.2-linux-x86_64.so.gz";
-      hash = "sha256-Cy7qNLQoEyN+QFZ32bOB95j1qo1a6k+IxW5xsvkPd7s=";
-    };
-
-    qwen4Plugin = rocm.fetchurl {
-      url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/libcrucible_qwen4-v${version}-gfx1151-rocm7.2-linux-x86_64.so.gz";
-      hash = "sha256-NIc9HpjabH1l8w5P+oM4LVBWuXRIWyo5xBlIfjzQFiY=";
+    # Since 0.44.21 the server, the plugins and manifest.json come as one verified archive.
+    bundle = rocm.fetchurl {
+      url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/crucible-v${version}-linux-x86_64-gfx1151.tar.gz";
+      hash = "sha256-K8zaDnLWcUMDtDRjeL8A/i36gg8WqfnTsoqt1TehrTY=";
     };
 
     nativeBuildInputs = [
-      rocm.gzip
       rocm.makeWrapper
       rocm.autoPatchelfHook
     ];
@@ -61,10 +51,9 @@ in
     installPhase = ''
       runHook preInstall
       mkdir -p $out/bin $out/lib/crucible $out/share/crucible
-      gzip -dc $server > $out/bin/crucible
-      chmod 755 $out/bin/crucible
-      gzip -dc $flashnextPlugin > $out/lib/crucible/libcrucible_flashnext.so
-      gzip -dc $qwen4Plugin > $out/lib/crucible/libcrucible_qwen4.so
+      tar -xzf $bundle
+      install -m 755 crucible $out/bin/crucible
+      install -m 755 libcrucible_flashnext.so libcrucible_qwen4.so $out/lib/crucible/
       cp VERSION $out/share/crucible/
       makeWrapper $out/bin/crucible $out/bin/crucible-server \
         --add-flags serve \
