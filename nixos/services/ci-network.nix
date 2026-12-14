@@ -1,6 +1,6 @@
 # The bridge CI jobs run on: forwarded traffic is dropped, and inbound is accepted only for the
-# gateway listeners and Forgejo's API. The unit does not re-run on a switch, so a running link
-# survives activation with jobs in flight.
+# gateway listeners, Forgejo's API and ssh (the deploy-key publish). The unit does not re-run
+# on a switch, so a running link survives activation with jobs in flight.
 {
   pkgs,
   lib,
@@ -9,10 +9,12 @@
 }:
 let
   # The only ports a job may reach: Forgejo's API (the one in ACTIONS_RUNTIME_URL),
-  # the runner's cache proxy, and the two gateway listeners.
+  # the runner's cache proxy, the two gateway listeners, and ssh - the deploy key
+  # publishes the docs and coverage reports to /srv (docs/OPERATIONS.md).
   allowedPorts = lib.concatStringsSep "," (
     map builtins.toString [
       settings.forgejoPort
+      settings.sshPort
       settings.ciCachePort
       settings.ciLlmPort
       settings.ciProxyPort
