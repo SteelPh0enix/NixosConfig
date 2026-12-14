@@ -198,11 +198,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797038586,
-        "narHash": "sha256-BAeblF1vhRSieACIPO/f7nRQf3Sg+SjUnzUfTohkbkg=",
+        "lastModified": 1797138132,
+        "narHash": "sha256-Pxvay1c8AFqkWxksNkV3MF1vt8HlNSbP+hqBeVnub4U=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "0b24159c6be524bdfa9f757e679c3d3f35cae85e",
+        "rev": "e07373d2912055ee814b53067971ab098ac153d6",
         "type": "github"
       },
       "original": {
@@ -218,8 +218,8 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797082553,
-        "narHash": "sha256-8M50i8GDOGTpGVpkYt6NYyUd9fqOeIGElGLREwolIg8=",
+        "lastModified": 1797241761,
+        "narHash": "sha256-Tm5BX0HDfSLekUbenZjnQOTZNYM4kzPAOJs7B5AJpic=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
       },
@@ -275,11 +275,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796554698,
-        "narHash": "sha256-HD+gzu9E9NDrh3T5CaZiCwP5JRKhu3PpNLgGcw9EtDk=",
+        "lastModified": 1797180189,
+        "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "rev": "8b44a868d76dad6f757029e918541b3803a3539d",
+        "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
         "type": "github"
       },
       "original": {
@@ -445,16 +445,16 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797011426,
-        "narHash": "sha256-EIqEQER7HAUi4mpBvoUUlnqxxy1TnQ20adB76kC5CwI=",
+        "lastModified": 1797231254,
+        "narHash": "sha256-3WdVUYFe8QqFrCyjb9dN/yGjFq0yy/g2bV/VapfSib0=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "1260b67459232c47a4bfacc979d95c929f6e3525",
+        "rev": "5ab17fa19e9128932c8cf8a923704e82870fd913",
         "type": "github"
       },
       "original": {
         "owner": "can1357",
-        "ref": "v19.5.1",
+        "ref": "v19.6.1",
         "repo": "oh-my-pi",
         "type": "github"
       }
