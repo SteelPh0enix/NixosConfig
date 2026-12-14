@@ -78,12 +78,13 @@
     ];
   };
 
-  # The actions cache never expires on its own.
+  # Workdirs accumulate under .cache/act and are pruned here after 14 days;
+  # the actions cache (.cache/actcache) is managed by the runner's own GC.
   systemd.services."ci-runner-cache-prune" = {
-    description = "Prune the CI runner's actions cache";
+    description = "Prune the CI runner's workdir cache";
     serviceConfig = {
       Type = "oneshot";
-      # One cache entry is a directory; the buckets themselves stay.
+      # Each find clears one level of workdirs; the parent directory stays.
       # systemd resolves a bare ExecStart name against its own PATH, not the
       # unit's, so both binaries are absolute.
       ExecStart = [
