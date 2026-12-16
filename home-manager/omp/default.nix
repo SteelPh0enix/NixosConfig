@@ -24,6 +24,10 @@ in
       modelRoles.default = "framework/Qwen 3.8 Flash Next";
       # Subagents run on the same engine - it is the only model.
       modelRoles.task = "framework/Qwen 3.8 Flash Next";
+      # Vision (?q= image questions) stays on the box. The framework server holds
+      # one of the two Qwen units at a time; the role names the boot-default engine
+      # and the chain below names the other, so whichever is loaded answers.
+      modelRoles.vision = "framework/Qwen 3.8 Flash Next";
       advisor.enabled = false;
       modelRoles.web = "web/searxng";
       searxng.endpoint = "http://${settings.searchDomain}:${toString settings.searxngPort}";
@@ -39,7 +43,8 @@ in
       retry.fallbackChains.commit = [ ];
       retry.fallbackChains.memory = [ ];
       retry.fallbackChains.widget = [ ];
-      retry.fallbackChains.vision = [ ];
+      # Both framework models: the walk stays on this box when a unit is down.
+      retry.fallbackChains.vision = [ "framework/Qwen 4 35B A3B" ];
       retry.fallbackChains.judge = [ ];
       retry.fallbackChains.web = [ ];
       images.describeForTextModels = false;
