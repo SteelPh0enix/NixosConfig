@@ -42,7 +42,8 @@ groups, and the file's own comment style, which explains *why* rather than *what
   `nix flake update <input>` re-pins the current directory - `llama-cpp-update` does that for llama.cpp
   (see the README). `omp` and `gufo` have no cache either and rebuild for ~15 and ~10 minutes, so both
   are pinned to a release tag in `flake.nix`; `nix flake update` leaves them where they are, and
-  `omp-update` / `gufo-update` move them to the newest release. The kernel is
+  `omp-update` / `gufo-update` move them to the newest release; `omp-update` commits
+  `flake.nix` and `flake.lock`, `gufo-update` leaves them to be committed. The kernel is
   `linuxPackages_xanmod_latest` from cache.nixos.org, so a `nixpkgs`
   bump normally just substitutes it; the `nix-cachyos-kernel` flake is gone because its author's
   cache and Hydra were compromised. If a kernel must be frozen, the pin goes in `flake.nix` with the
@@ -99,8 +100,8 @@ outside `$HOME` but refuses one whose parent chain anyone but its user or root c
 rules out the human-owned `/home/LLMs`, so the units set `HOME=/home/crucible` - move that variable
 with the directory, not just the flag. Version and both hashes (source checkout, release bundle) sit
 in the overlay, not in a flake input, so `nh os switch` needs no network; `crucible-update` resolves
-the newest release, rewrites that version and both hashes, and leaves the file alone when it is
-already current.
+the newest release, rewrites that version and both hashes, commits the file, and leaves it alone
+when it is already current.
 
 Release bundles since 0.44.21 are built with ROCm 10.2, but no 10.2 set exists to point at: nixpkgs
 master is still 7.2.4 (the 10.1 PRs are closed unmerged), gufo's fork carries only `rocm-10.1`, and

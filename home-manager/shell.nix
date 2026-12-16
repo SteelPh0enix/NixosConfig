@@ -21,6 +21,16 @@ let
   info = say "34";
   success = say "32";
 
+  # Commits only the named paths, so unrelated staged or dirty files stay untouched.
+  commitChanges = message: paths: ''
+    if git -C ${repoPath} diff --quiet HEAD -- ${lib.escapeShellArgs paths}; then
+      ${info "nothing to commit"}
+    else
+      git -C ${repoPath} commit -q -m ${lib.escapeShellArg message} -- ${lib.escapeShellArgs paths}
+      ${success "committed: ${message}"}
+    fi
+  '';
+
   # POSIX-sh so the scripts also work from `nvim :!`, systemd-run and non-interactive ssh.
   script =
     name: description: text:
@@ -42,12 +52,26 @@ let
       repo,
       input,
       post ? "",
+      commit ? false,
     }:
+    let
+      finish =
+        if commit then
+          commitChanges "${input} bump" [
+            "flake.nix"
+            "flake.lock"
+          ]
+        else
+          ''
+            printf '\033[1;32m%s\033[0m\n' "${name}: pinned $latest; commit flake.nix and flake.lock"
+          '';
+    in
     pkgs.writeShellApplication {
       inherit name;
       runtimeInputs = [
         pkgs.coreutils
         pkgs.curl
+        pkgs.git
         pkgs.gnused
         pkgs.jq
         pkgs.nix
@@ -75,7 +99,7 @@ let
         ${post}
         sed -i -E "s|github:${repo}/v[0-9.]+|github:${repo}/$latest|" flake.nix
         nix flake update ${input}
-        printf '\033[1;32m%s\033[0m\n' "${name}: pinned $latest; commit flake.nix and flake.lock"
+        ${finish}
       '';
     };
 
@@ -230,6 +254,7 @@ in
           pkgs.jq
           pkgs.nix
           pkgs.gnused
+          pkgs.git
           pkgs.coreutils
         ];
         meta.description = "Rewrite nix/overlays/crucible.nix to the newest Crucible release";
@@ -264,7 +289,8 @@ in
           sed -i "/^    bundle = .*fetchurl {/,/^    };/ s|hash = \"[^\"]*\";|hash = \"$bundle_sri\";|" "$file"
 
           ${info "crucible-update: overlay rewritten for the newest release bundle"}
-          ${success "nix/overlays/crucible.nix rewritten (source and release bundle); rebuild with nh os switch and commit the file."}
+          ${commitChanges "crucible bump" [ "nix/overlays/crucible.nix" ]}
+          ${success "nix/overlays/crucible.nix rewritten (source and release bundle); rebuild with nh os switch."}
         '';
       };
     in
@@ -278,6 +304,7 @@ in
         name = "omp-update";
         repo = "can1357/oh-my-pi";
         input = "omp";
+        commit = true;
         # The tag carries its own rust-overlay for its `rust-toolchain.toml`; a newer tag with the
         # old overlay has no binary cache for the toolchain.
         post = ''
