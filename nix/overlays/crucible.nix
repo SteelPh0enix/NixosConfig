@@ -3,7 +3,7 @@
 # one set keeps its glibc, libstdc++ and HIP runtime a single snapshot.
 inputs: _final: prev:
 let
-  version = "0.44.23";
+  version = "0.44.31";
   rocm = import inputs.gufo.inputs.nixpkgs-rocm10.outPath {
     inherit (prev.stdenv.hostPlatform) system;
   };
@@ -17,13 +17,13 @@ in
       owner = "jaedync";
       repo = "crucible-strix-halo";
       tag = "v${version}";
-      hash = "sha256-LQAqPd4NO/BNNIcDQzVKbWHOLvJ/e8DgO6krxoA6KQE=";
+      hash = "sha256-mzAqWSRaUkOkCnve/1JOxi9AjgutJZXnQPm4Nl4aWBs=";
     };
 
     # Since 0.44.21 the server, the plugins and manifest.json come as one verified archive.
     bundle = rocm.fetchurl {
       url = "https://github.com/jaedync/crucible-strix-halo/releases/download/v${version}/crucible-v${version}-linux-x86_64-gfx1151.tar.gz";
-      hash = "sha256-K8zaDnLWcUMDtDRjeL8A/i36gg8WqfnTsoqt1TehrTY=";
+      hash = "sha256-/oYlIbGvIl158GszoMVM+0rpgzPEmWLLz0x59tf+ErA=";
     };
 
     nativeBuildInputs = [
