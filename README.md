@@ -36,7 +36,7 @@ The runs that are more than one command are installed as wrapper scripts by `hom
 | script | does |
 |---|---|
 | `os-rebuild` · `os-rebuild-switch` | `nh os boot` · `nh os switch`, both with `--keep-going` |
-| `os-update` | run `crucible-update` (newest release, version and hashes rewritten, committed), `omp-update` (newest release tag, committed) and `gufo-update` (newest release tag), and `llama-cpp-update` (pull), restart `adguardhome` so the merged filter lists re-apply, then `nh os boot --refresh --commit-lock-file --update` |
+| `os-update` | run `crucible-update` (newest release, version and hashes rewritten, committed), `omp-update` and `gufo-update` (newest release tags, committed), and `llama-cpp-update` (pull), restart `adguardhome` so the merged filter lists re-apply, then `nh os boot --refresh --commit-lock-file --update` |
 | `os-repair` | `nh os boot --repair --install-bootloader` |
 | `os-clean` · `os-check` | `nh clean all` · `nix-store --verify --check-contents --repair` |
 

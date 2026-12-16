@@ -322,6 +322,7 @@ in
         name = "gufo-update";
         repo = "gufo-org/gufo";
         input = "gufo";
+        commit = true;
       })
 
       (script "os-rebuild" "Build the NixOS system configuration" ''
