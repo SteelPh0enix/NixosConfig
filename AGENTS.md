@@ -72,7 +72,7 @@ groups, and comments that say *why*, since almost every odd value here is a work
 - Run `nix flake update` casually. `pi` has no binary cache, so it costs minutes of local building,
   and `llama-cpp` and `berkeleyMono` are `path:` inputs where an update does nothing. `omp` has no
   cache either, so it is pinned to a release tag in `flake.nix`; `nix flake update` leaves it alone
-  and `omp-update` moves it.
+  and `omp-update` moves it and commits `flake.nix` and `flake.lock`.
 - Trust a fact about the LLM stack learned on the other machine. `--models-max 1` here against 4
   there, per-preset `--parallel`, and `models.json` has the providers pointing at the same hosts in
   both directions but from opposite ends.

@@ -51,8 +51,9 @@ with "flake does not provide attribute … homeConfigurations".
 
 `os-rebuild`, `os-rebuild-switch`, `os-update`, `os-repair`, `os-clean`, `os-check` wrap those with
 `--keep-going`, `--refresh`, `--commit-lock-file` and friends; they are defined in
-`home-manager/shell.nix`. `os-update` moves the pinned `omp` release before the rebuild, and both it
-and `os-repair` run `llama-cpp-check` first. `nh clean` runs daily as a timer.
+`home-manager/shell.nix`. `os-update` moves the pinned `omp` release (committing `flake.nix` and
+`flake.lock`) before the rebuild, and both it and `os-repair` run `llama-cpp-check` first. `nh clean`
+runs daily as a timer.
 
 ## What runs
 
