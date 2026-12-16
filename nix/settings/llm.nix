@@ -41,9 +41,9 @@
   crucibleStatePath = "${crucibleHomePath}/crucible-states";
   # The model id pi and omp pin for the framework endpoint while this unit is up.
   crucibleServedModelName = "Qwen 3.8 Flash Next";
-  # Context per slot: Flash-Next keeps its native 262144, Qwen4 takes half of its 1M.
+  # Context per slot: Flash-Next keeps its native 262144, Qwen4 takes 1M.
   crucibleContext = 262144;
-  crucibleQwen4Context = 524288;
+  crucibleQwen4Context = 262144 * 4;
   crucibleQwen4ModelPath = "${crucibleHomePath}/models/qwen/4-35B-A3B/EXL3-5.05bpw";
   crucibleQwen4StatePath = "${crucibleHomePath}/crucible-qwen4-states";
   # The model id pi and omp pin for the framework endpoint while Qwen4 is up.
