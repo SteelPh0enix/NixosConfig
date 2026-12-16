@@ -22,7 +22,7 @@ providers:
           mode: effort
           efforts: [low, medium, xhigh]
       - id: "Qwen 4 35B A3B"
-        contextWindow: 524288
+        contextWindow: 1048576
         maxTokens: 32768
         reasoning: true
         thinking:
