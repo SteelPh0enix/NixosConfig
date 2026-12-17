@@ -45,6 +45,7 @@ let
             (prev.lib.cmakeFeature "CMAKE_CXX_COMPILER_AR" ltoAr)
             (prev.lib.cmakeFeature "CMAKE_C_COMPILER_RANLIB" ltoRanlib)
             (prev.lib.cmakeFeature "CMAKE_CXX_COMPILER_RANLIB" ltoRanlib)
+            (prev.lib.cmakeBool "LLAMA_BUILD_TESTS" false)
           ];
         }
       );
