@@ -29,7 +29,7 @@
     # Gufo engine for Strix Halo; nix/overlays.nix maps `release` onto pkgs.gufo. No binary cache,
     # so it is pinned to a release tag: every main commit drags a ~10 minute ROCm rebuild along.
     # `gufo-update` moves the tag.
-    gufo.url = "github:gufo-org/gufo/v0.42.0";
+    gufo.url = "github:gufo-org/gufo/v0.43.0";
 
     # oh-my-pi (`omp`), a pi fork; omp reads and writes only ~/.omp. Do not make its nixpkgs follow
     # ours: it builds against its own pin. Keep the rust-overlay revision in step with its
