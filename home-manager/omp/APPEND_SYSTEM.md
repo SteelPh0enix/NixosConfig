@@ -24,6 +24,8 @@
   the model name. ALWAYS verify the used model name before attributing, NEVER assume the previously
   used attribution (the model may change mid-conversation, always verify what you are before attributing)
 - If you need `sudo` for anything, use `pty` - that way, the user can provide the password.
+- To start/stop systemd services (e.g. `systemctl stop llama-server-vulkan`), run plain `systemctl`
+  without `sudo` or `pty` - polkit shows the user a GUI password prompt.
 
 ## Tool discipline
 
