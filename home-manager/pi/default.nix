@@ -1,5 +1,6 @@
 # The package comes from pi's own flake; everything else here is plain home-manager.
 {
+  disco-elysium-skills,
   lib,
   pkgs,
   pi,
@@ -90,6 +91,9 @@ in
     "${agentDir}/extensions/subagents".source = ./extensions/subagents;
     # web_fetch and web_interact, driven through agent-browser (see PI_WEBFETCH_BIN above).
     "${agentDir}/extensions/webfetch".source = ./extensions/webfetch;
+    # Disco Elysium voice gate + layered thought cabinet extension and its skills pack
+    # are copied into the agent dir by install.sh during activation, not linked.
+    "${agentDir}/disco-elysium.json".source = ./disco-elysium.json;
     # One model at a time: the router keeps a single preset resident.
     "${agentDir}/subagents.json".source = ./subagents.json;
     # Linked one by one: `${agentDir}/subagents` already exists and holds the concurrency store's state.
@@ -106,4 +110,9 @@ in
   };
 
   home.activation.piSettingsMerge = lib.hm.dag.entryAfter [ "writeBoundary" ] (lib.getExe mergeSettings);
+
+  # linkGeneration has already removed any old home-manager links for these paths.
+  home.activation.discoElysiumPi = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run --quiet bash ${disco-elysium-skills}/install.sh pi --force
+  '';
 }

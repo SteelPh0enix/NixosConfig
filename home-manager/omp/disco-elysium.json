@@ -1,0 +1,23 @@
+{
+  "global": {
+    "path": "~/.thought-cabinet",
+    "enabled": true,
+    "read": true,
+    "write": true
+  },
+  "harness": {
+    "enabled": true,
+    "read": true,
+    "write": true
+  },
+  "project": {
+    "enabled": true,
+    "read": true,
+    "write": true
+  },
+  "injection": {
+    "mode": "session",
+    "voices": true,
+    "thoughts": true
+  }
+}
