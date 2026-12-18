@@ -2,6 +2,7 @@
 # here touches the ~/.pi/agent files home-manager/pi owns.
 {
   disco-elysium-skills,
+  lib,
   omp,
   pkgs,
   settings,
@@ -179,12 +180,9 @@ in
   home.file."${agentDir}/models.yml".source = ./models.yml;
   # Disco Elysium skills pack from the disco-elysium-skills flake input (GitHub), since a git
   # submodule is exported as an empty dir in this flake's store source. 26 de-* skills plus
-  # the disco-elysium extension (per-prompt voice injection + thought cabinet). Skills link to
-  # the agent dir's native skills/ root so omp discovers them user-wide; the extension seeds
-  # its global thought cabinet from that same skills/de-thought-cabinet/thoughts.md.
-  home.file."${agentDir}/skills".source = "${disco-elysium-skills}/.omp/skills";
-  home.file."${agentDir}/extensions/disco-elysium.ts".source =
-    "${disco-elysium-skills}/.omp/extensions/disco-elysium.ts";
+  # the disco-elysium extension (per-prompt voice injection + thought cabinet) are copied into
+  # the agent dir by install.sh during activation, not linked.
+  home.file."${agentDir}/disco-elysium.json".source = ./disco-elysium.json;
   # omp-vcc config. The plugin writes this file itself, so declaring it here keeps the repo copy
   # authoritative.
   home.file.".omp/omp-vcc/config.json".source = ./omp-vcc-config.json;
@@ -199,4 +197,9 @@ in
       fi
     '';
   };
+
+  # linkGeneration has already removed any old home-manager links for these paths.
+  home.activation.discoElysiumOmp = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run --quiet bash ${disco-elysium-skills}/install.sh omp --force
+  '';
 }
