@@ -58,6 +58,35 @@
         }
       ]
     },
+    "framework-mistral": {
+      "baseUrl": "http://steelph0enix.framework:51536/v1",
+      "api": "openai-completions",
+      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llama-strix-api-key",
+      "models": [
+        {
+          "id": "Mistral 5 Nano",
+          "name": "mistral-nano",
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "reasoning": true,
+          "maxTokens": 32768,
+          "thinkingLevelMap": {
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "max": "xhigh",
+            "xhigh": "xhigh"
+          },
+          "compat": {
+            "supportsStore": false,
+            "supportsDeveloperRole": false,
+            "supportsLongCacheRetention": false,
+            "thinkingFormat": "openai"
+          }
+        }
+      ]
+    },
     "llama-pc": {
       "baseUrl": "http://steelph0enix.pc:51536/v1",
       "api": "openai-completions",

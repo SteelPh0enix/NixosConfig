@@ -67,6 +67,7 @@ in
     after = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
       "network-online.target"
@@ -75,6 +76,7 @@ in
     conflicts = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
     ];
@@ -152,6 +154,7 @@ in
     after = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
       "network-online.target"
@@ -160,6 +163,7 @@ in
     conflicts = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "llama-server-rocm.service"
       "llama-server-vulkan.service"
     ];

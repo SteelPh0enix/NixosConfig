@@ -28,13 +28,14 @@ in
     after = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "gufo.service"
       "network-online.target"
     ];
     wants = [ "network-online.target" ];
 
     serviceConfig = {
-      ExecStart = "${pkgs.python3}/bin/python3 ${viewer}/server.py --service crucible --service crucible-qwen4 --service llama-server-rocm --service llama-server-vulkan --service gufo --service gufo-auth --port ${toString settings.llamaLogsPort}";
+      ExecStart = "${pkgs.python3}/bin/python3 ${viewer}/server.py --service crucible --service crucible-qwen4 --service crucible-mistral --service llama-server-rocm --service llama-server-vulkan --service gufo --service gufo-auth --port ${toString settings.llamaLogsPort}";
       User = "llama-logs";
       Group = "llama-logs";
       Restart = "on-failure";

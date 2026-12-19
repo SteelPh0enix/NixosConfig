@@ -53,7 +53,7 @@ in
       mkdir -p $out/bin $out/lib/crucible $out/share/crucible
       tar -xzf $bundle
       install -m 755 crucible $out/bin/crucible
-      install -m 755 libcrucible_flashnext.so libcrucible_qwen4.so $out/lib/crucible/
+      install -m 755 libcrucible_flashnext.so libcrucible_qwen4.so libcrucible_nemochonk.so $out/lib/crucible/
       cp VERSION $out/share/crucible/
       makeWrapper $out/bin/crucible $out/bin/crucible-server \
         --add-flags serve \

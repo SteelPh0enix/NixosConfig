@@ -5,6 +5,7 @@
   llmEngineUnits = {
     crucible = [ "crucible" ];
     crucible-qwen4 = [ "crucible-qwen4" ];
+    crucible-mistral = [ "crucible-mistral" ];
     gufo = [
       "gufo-auth"
       "gufo"
@@ -35,19 +36,24 @@
   llamaRocmContainerPort = 44444;
 
   # Crucible's packs and the conversation caches they spill to, all under its own home (see
-  # paths.nix) because the engine runs as `llm`. The two units conflict and share llmPort, so the
+  # paths.nix) because the engine runs as `llm`. The units conflict and share llmPort, so the
   # pack that is not loaded just waits on disk.
   crucibleModelPath = "${crucibleHomePath}/models/qwen/3.8-Flash-Next/EXL3-4.05bpw_h6_ng6";
   crucibleStatePath = "${crucibleHomePath}/crucible-states";
   # The model id pi and omp pin for the framework endpoint while this unit is up.
   crucibleServedModelName = "Qwen 3.8 Flash Next";
-  # Context per slot: Flash-Next keeps its native 262144, Qwen4 takes 1M.
+  # Context per slot: Flash-Next keeps its native 262144; Qwen4 and Mistral take 1M.
   crucibleContext = 262144;
   crucibleQwen4Context = 262144 * 4;
   crucibleQwen4ModelPath = "${crucibleHomePath}/models/qwen/4-35B-A3B/EXL3-5.05bpw";
   crucibleQwen4StatePath = "${crucibleHomePath}/crucible-qwen4-states";
   # The model id pi and omp pin for the framework endpoint while Qwen4 is up.
   crucibleQwen4ServedModelName = "Qwen 4 35B A3B";
+  crucibleMistralContext = 262144 * 4;
+  crucibleMistralLookup = 0;
+  crucibleMistralModelPath = "${crucibleHomePath}/models/mistral/5-Nano/NemoChonk-4.41bpw";
+  crucibleMistralStatePath = "${crucibleHomePath}/crucible-mistral-states";
+  crucibleMistralServedModelName = "Mistral 5 Nano";
 
   # Parallel sessions each Crucible unit serves at once (`--streams`). Measured 2026-11-25 with both
   # Flash-Next slots full (~250k tokens each): GTT peak 94.7 of 124 GiB, no OOM, so 2 fits; the

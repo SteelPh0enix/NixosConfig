@@ -1,5 +1,5 @@
-# Crucible serves Flash-Next or Qwen4 on `llmPort` and checks the Bearer key itself. One unit per
-# pack: `settings.defaultLlmEngine` picks the one that boots, the other starts by hand, and both
+# Crucible serves its packs on `llmPort` and checks the Bearer key itself. One unit per pack:
+# `settings.defaultLlmEngine` picks the one that boots, the others start by hand, and all of them
 # conflict with each other and with the other engines.
 {
   pkgs,
@@ -21,6 +21,8 @@ let
       servedModel,
       statePath,
       context,
+      lookup,
+      prefill,
     }:
     pkgs.writeShellScript "${name}-serve" ''
       set -euo pipefail
@@ -33,7 +35,8 @@ let
         --api-key-file "$STATE_DIRECTORY/api-key" \
         --streams ${toString settings.crucibleStreams} \
         --ctx ${toString context} \
-        --prefill 4096 \
+        --lookup ${toString lookup} \
+        --prefill ${toString prefill} \
         --conversation-cache-mib 6144 \
         --host-reserve-mib 15360 \
         --state-dir ${lib.escapeShellArg statePath} \
@@ -53,6 +56,12 @@ let
     "llama-server-vulkan.service"
   ];
 
+  crucibleUnits = [
+    "crucible"
+    "crucible-qwen4"
+    "crucible-mistral"
+  ];
+
   mkUnit =
     {
       name,
@@ -62,10 +71,12 @@ let
       servedModel,
       statePath,
       context,
+      lookup ? 7,
+      prefill ? 4096,
       extraEnvironment ? { },
     }:
     let
-      peer = if name == "crucible" then "crucible-qwen4.service" else "crucible.service";
+      peers = map (unit: "${unit}.service") (lib.remove name crucibleUnits);
       serve = mkServe {
         inherit
           name
@@ -74,6 +85,8 @@ let
           servedModel
           statePath
           context
+          lookup
+          prefill
           ;
       };
     in
@@ -81,9 +94,9 @@ let
       inherit description;
       documentation = [ "https://github.com/jaedync/crucible-strix-halo" ];
       wantedBy = lib.optionals (settings.defaultLlmEngine == name) [ "multi-user.target" ];
-      after = [ peer ] ++ otherEngines ++ [ "network-online.target" ];
+      after = peers ++ otherEngines ++ [ "network-online.target" ];
       wants = [ "network-online.target" ];
-      conflicts = [ peer ] ++ otherEngines;
+      conflicts = peers ++ otherEngines;
 
       # The measured run of docs/QUICKSTART.md, step 6; each instantiation adds its own model's
       # draft tuning.
@@ -175,6 +188,7 @@ in
     "d ${settings.crucibleHomePath} 0700 llm llm - -"
     "d ${settings.crucibleStatePath} 0700 llm llm - -"
     "d ${settings.crucibleQwen4StatePath} 0700 llm llm - -"
+    "d ${settings.crucibleMistralStatePath} 0700 llm llm - -"
   ];
 
   systemd.services.crucible = mkUnit {
@@ -185,7 +199,7 @@ in
     servedModel = settings.crucibleServedModelName;
     statePath = settings.crucibleStatePath;
     context = settings.crucibleContext;
-    # Flash-Next's draft head and predict-chain rows; Qwen4 leaves all three unset on purpose.
+    # Flash-Next's draft head and predict-chain rows; Qwen4 and Mistral leave all three unset on purpose.
     extraEnvironment = {
       CRUCIBLE_DRAFT_HEAD = "q2";
       CRUCIBLE_DRAFT_CHAIN = "hc8,lead";
@@ -201,5 +215,17 @@ in
     servedModel = settings.crucibleQwen4ServedModelName;
     statePath = settings.crucibleQwen4StatePath;
     context = settings.crucibleQwen4Context;
+  };
+
+  systemd.services.crucible-mistral = mkUnit {
+    name = "crucible-mistral";
+    description = "Crucible engine, Mistral 5 Nano (${settings.llmHost}:${toString settings.llmPort})";
+    modelPath = settings.crucibleMistralModelPath;
+    enginePath = "${pkgs.crucible}/lib/crucible/libcrucible_nemochonk.so";
+    servedModel = settings.crucibleMistralServedModelName;
+    statePath = settings.crucibleMistralStatePath;
+    context = settings.crucibleMistralContext;
+    lookup = settings.crucibleMistralLookup;
+    prefill = 16;
   };
 }

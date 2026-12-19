@@ -1,5 +1,5 @@
 # omp's model catalog: the LAN endpoints, kept in step with home-manager/pi/models.json by hand.
-# The two `framework` entries track the two Crucible units, only one of which is up at a time.
+# The `framework` models track the three Crucible units, only one of which is up at a time.
 # `thinking.efforts` is omp's `thinkingLevelMap`; `replayReasoningContent` puts the reasoning back
 # on the wire for these hosts.
 providers:
@@ -28,6 +28,20 @@ providers:
         thinking:
           mode: effort
           efforts: [low, high, xhigh]
+      - id: "Mistral 5 Nano"
+        contextWindow: 1048576
+        maxTokens: 32768
+        reasoning: true
+        input: [text, image]
+        thinking:
+          mode: effort
+          efforts: [low, high, max]
+        compat:
+          thinkingFormat: openai
+          qwenTemplateReasoningEffort: false
+          qwenPreserveThinking: false
+          supportsReasoningEffort: true
+          supportsDeveloperRole: false
   llama-pc:
     baseUrl: http://steelph0enix.pc:51536/v1
     api: openai-completions

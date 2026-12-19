@@ -35,6 +35,7 @@ in
     after = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "llama-server-vulkan.service"
       "gufo.service"
       "gufo-auth.service"
@@ -46,6 +47,7 @@ in
     conflicts = [
       "crucible.service"
       "crucible-qwen4.service"
+      "crucible-mistral.service"
       "llama-server-vulkan.service"
       "gufo.service"
       "gufo-auth.service"
