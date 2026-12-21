@@ -45,7 +45,10 @@ in
       retry.fallbackChains.memory = [ ];
       retry.fallbackChains.widget = [ ];
       # Both framework models: the walk stays on this box when a unit is down.
-      retry.fallbackChains.vision = [ "framework/Qwen 4 35B A3B" ];
+      retry.fallbackChains.vision = [
+        "framework/Qwen 4 35B A3B"
+        "framework/Mistral 5 Nano"
+      ];
       retry.fallbackChains.judge = [ ];
       retry.fallbackChains.web = [ ];
       images.describeForTextModels = false;
