@@ -132,10 +132,11 @@ let
         LimitCORE = 0;
 
         # Only the host half is in the cgroup: weights and sessions are GTT charged to no unit.
-        # The 6 GiB cache saves only above a 15 GiB reserve, and 18G/20G leaves the rest of the
-        # box room: a storm kills this unit, not the desktop.
+        # The UMA fit check reads memory.max as the whole budget, weights included (Flash-Next
+        # needs 92.2 GiB, Mistral 81.8 GiB), so the hard max must sit above that. The 6 GiB cache
+        # saves only above a 15 GiB reserve; 18G memory.high remains the host throttle.
         MemoryHigh = "18G";
-        MemoryMax = "20G";
+        MemoryMax = "100G";
         MemorySwapMax = "0";
 
         WatchdogSec = 30;
