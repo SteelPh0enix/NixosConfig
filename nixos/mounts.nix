@@ -29,4 +29,17 @@
       "user"
     ];
   };
+
+  fileSystems."${settings.nasPath}/Filmy" = {
+    depends = [
+      settings.nasPath
+      settings.nas2Path
+    ];
+    device = "${settings.nas2Path}/Filmy";
+    fsType = "none";
+    options = [
+      "bind"
+      "nofail"
+    ];
+  };
 }
