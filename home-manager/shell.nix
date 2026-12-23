@@ -104,6 +104,185 @@ let
     };
 
   rsyncFlags = "--archive --mkpath --verbose --progress --human-readable";
+
+  pcp = pkgs.writeShellApplication {
+    name = "pcp";
+    runtimeInputs = [
+      pkgs.rsync
+      pkgs.coreutils
+    ];
+    meta.description = "Copy files and directories with an overall progress display";
+    text = ''
+      usage() {
+        cat <<'EOF'
+      Usage: pcp [--force] SOURCE... DEST
+
+      Copy SOURCE files and directories to DEST with one live progress line.
+      Directories are copied recursively; attributes and symlinks are preserved.
+
+        --force  overwrite existing files without prompting
+      EOF
+      }
+
+      force=0
+      positional=()
+      for arg in "$@"; do
+        case "$arg" in
+          --force)
+            force=1
+            ;;
+          *)
+            positional+=("$arg")
+            ;;
+        esac
+      done
+
+      if [ "''${#positional[@]}" -lt 2 ]; then
+        usage >&2
+        exit 2
+      fi
+
+      last=$((''${#positional[@]} - 1))
+      dest_arg="''${positional[$last]}"
+      sources=("''${positional[@]:0:$last}")
+
+      dest_has_slash=0
+      case "$dest_arg" in
+        */) dest_has_slash=1 ;;
+      esac
+
+      dest="$dest_arg"
+      while [ "''${#dest}" -gt 1 ] && [ "''${dest%/}" != "$dest" ]; do
+        dest="''${dest%/}"
+      done
+
+      # Trailing slashes do not change which source item is copied.
+      for i in "''${!sources[@]}"; do
+        src="''${sources[$i]}"
+        while [ "''${#src}" -gt 1 ] && [ "''${src%/}" != "$src" ]; do
+          src="''${src%/}"
+        done
+        if [ ! -e "$src" ] && [ ! -L "$src" ]; then
+          printf "pcp: cannot stat '%s': No such file or directory\n" "$src" >&2
+          exit 1
+        fi
+        sources[i]="$src"
+      done
+
+      dest_exists=0
+      dest_is_dir=0
+      if [ -d "$dest" ]; then
+        dest_exists=1
+        dest_is_dir=1
+      elif [ -e "$dest" ] || [ -L "$dest" ]; then
+        dest_exists=1
+      fi
+
+      if [ "$dest_exists" -eq 0 ]; then
+        if [ "$dest_has_slash" -eq 1 ] || [ "''${#sources[@]}" -gt 1 ]; then
+          dest_is_dir=1
+        elif [ -d "''${sources[0]}" ] && [ ! -L "''${sources[0]}" ]; then
+          dest_is_dir=1
+        fi
+      fi
+
+      if [ "$dest_exists" -eq 1 ] && [ "$dest_is_dir" -eq 0 ] && [ "$dest_has_slash" -eq 1 ]; then
+        printf "pcp: target '%s' is not a directory\n" "$dest_arg" >&2
+        exit 1
+      fi
+
+      if [ "$dest_is_dir" -eq 0 ]; then
+        if [ "''${#sources[@]}" -ne 1 ] || { [ -d "''${sources[0]}" ] && [ ! -L "''${sources[0]}" ]; }; then
+          printf "pcp: target '%s' is not a directory\n" "$dest_arg" >&2
+          exit 1
+        fi
+      fi
+
+      # Refuse a directory copy that would write into its own source tree.
+      if [ "$dest_is_dir" -eq 1 ]; then
+        dest_real=$(realpath -m -- "$dest")
+        for src in "''${sources[@]}"; do
+          if [ -d "$src" ] && [ ! -L "$src" ]; then
+            src_real=$(realpath -m -- "$src")
+            if [ "$src_real" = "/" ]; then
+              printf "pcp: refusing to copy root directory\n" >&2
+              exit 1
+            fi
+            case "$dest_real" in
+              "$src_real" | "$src_real"/*)
+                printf "pcp: refusing to copy directory '%s' into itself ('%s')\n" "$src" "$dest_arg" >&2
+                exit 1
+                ;;
+            esac
+          fi
+        done
+      elif [ "$dest_exists" -eq 1 ] && [ "''${sources[0]}" -ef "$dest" ]; then
+        printf "pcp: '%s' and '%s' are the same file\n" "''${sources[0]}" "$dest_arg" >&2
+        exit 1
+      fi
+
+      # Directory sources merge their contents into a directory target; non-directories keep
+      # their basename inside that target.
+      transfer_sources=()
+      if [ "$dest_is_dir" -eq 1 ]; then
+        for src in "''${sources[@]}"; do
+          if [ -d "$src" ] && [ ! -L "$src" ]; then
+            transfer_sources+=("$src/")
+          else
+            target="$dest/''${src##*/}"
+            if [ -e "$target" ] && [ "$src" -ef "$target" ]; then
+              printf "pcp: '%s' and '%s' are the same file\n" "$src" "$target" >&2
+              exit 1
+            fi
+            transfer_sources+=("$src")
+          fi
+        done
+        rsync_dest="$dest_arg"
+      else
+        transfer_sources=("''${sources[0]}")
+        rsync_dest="$dest"
+      fi
+
+      # Count destination files that would be replaced unless --force skips the dry run.
+      if [ "$dest_exists" -eq 1 ] && [ "$force" -eq 0 ]; then
+        if ! collisions=$(
+          rsync \
+            --archive \
+            --ignore-times \
+            --no-inc-recursive \
+            --dry-run \
+            --itemize-changes \
+            -- "''${transfer_sources[@]}" "$rsync_dest" |
+            awk '/^[>c][fLDS]/ && substr($1, 3, 9) != "+++++++++" { n++ } END { print n + 0 }'
+        ); then
+          printf 'pcp: preflight failed; nothing was copied\n' >&2
+          exit 1
+        fi
+
+        if [ "$collisions" -gt 0 ]; then
+          if [ ! -t 0 ]; then
+            printf "pcp: %s existing file(s) in '%s' will be replaced; aborting without a terminal\n" "$collisions" "$dest_arg" >&2
+            exit 1
+          fi
+          printf "pcp: %s existing file(s) in '%s' will be replaced. Continue? [y/N] " "$collisions" "$dest_arg" >&2
+          reply=""
+          read -r reply || true
+          case "$reply" in
+            y | Y) ;;
+            *) exit 1 ;;
+          esac
+        fi
+      fi
+
+      exec rsync \
+        --archive \
+        --info=progress2 \
+        --human-readable \
+        --ignore-times \
+        --no-inc-recursive \
+        -- "''${transfer_sources[@]}" "$rsync_dest"
+    '';
+  };
 in
 {
   # This option is what makes `home.shellAliases` reach fish.
@@ -296,6 +475,7 @@ in
     in
     [
       dockerHere
+      pcp
       llamaCppUpdate
       llamaRocmImageUpdate
       crucibleUpdate
