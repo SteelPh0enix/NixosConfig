@@ -221,25 +221,17 @@ let
         exit 1
       fi
 
-      # Directory sources merge their contents into a directory target; non-directories keep
-      # their basename inside that target.
-      transfer_sources=()
+      # Directory sources keep their basename inside a directory target.
       if [ "$dest_is_dir" -eq 1 ]; then
         for src in "''${sources[@]}"; do
-          if [ -d "$src" ] && [ ! -L "$src" ]; then
-            transfer_sources+=("$src/")
-          else
-            target="$dest/''${src##*/}"
-            if [ -e "$target" ] && [ "$src" -ef "$target" ]; then
-              printf "pcp: '%s' and '%s' are the same file\n" "$src" "$target" >&2
-              exit 1
-            fi
-            transfer_sources+=("$src")
+          target="$dest/''${src##*/}"
+          if [ -e "$target" ] && [ "$src" -ef "$target" ]; then
+            printf "pcp: '%s' and '%s' are the same file\n" "$src" "$target" >&2
+            exit 1
           fi
         done
         rsync_dest="$dest_arg"
       else
-        transfer_sources=("''${sources[0]}")
         rsync_dest="$dest"
       fi
 
@@ -252,7 +244,7 @@ let
             --no-inc-recursive \
             --dry-run \
             --itemize-changes \
-            -- "''${transfer_sources[@]}" "$rsync_dest" |
+            -- "''${sources[@]}" "$rsync_dest" |
             awk '/^[>c][fLDS]/ && substr($1, 3, 9) != "+++++++++" { n++ } END { print n + 0 }'
         ); then
           printf 'pcp: preflight failed; nothing was copied\n' >&2
@@ -280,7 +272,7 @@ let
         --human-readable \
         --ignore-times \
         --no-inc-recursive \
-        -- "''${transfer_sources[@]}" "$rsync_dest"
+        -- "''${sources[@]}" "$rsync_dest"
     '';
   };
 in
