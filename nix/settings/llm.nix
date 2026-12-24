@@ -14,7 +14,7 @@
     llama-server-vulkan = [ "llama-server-vulkan" ];
   };
   # The unit that boots with the system; the others start by hand.
-  defaultLlmEngine = "crucible";
+  defaultLlmEngine = "crucible-mistral";
 
   # Models kept resident at once.
   llamaModelsMax = 1;
