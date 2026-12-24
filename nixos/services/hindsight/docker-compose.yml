@@ -1,0 +1,54 @@
+# Hindsight memory server from the pinned upstream image, run by the `llm`
+# account's rootless Docker daemon (see hindsight.nix). Data lives in named
+# volumes only: rootless UID mapping makes host bind mounts the wrong shape
+# here, and volumes survive image upgrades and rebuilds.
+services:
+  api:
+    image: "${HINDSIGHT_IMAGE:?}"
+    container_name: hindsight
+    # systemd owns the lifecycle; a restart policy would race the unit.
+    restart: "no"
+    shm_size: "1g"
+    stop_grace_period: 75s
+
+    # LAN interface only, never wildcard: the firewall list is the second gate.
+    ports:
+      - "${HINDSIGHT_BIND_IP:?}:${HINDSIGHT_PORT:?}:8888"
+
+    volumes:
+      # Embedded pg0 data (upstream Docker default path). This is the memory store.
+      - "hindsight-data:/home/hindsight/.pg0"
+      # Model downloads, so a container recreate does not re-fetch them.
+      - "hindsight-models:/home/hindsight/.cache/huggingface"
+
+    environment:
+      - "HINDSIGHT_API_LLM_PROVIDER=${HINDSIGHT_LLM_PROVIDER:?}"
+      - "HINDSIGHT_API_LLM_API_KEY=${HINDSIGHT_LLM_API_KEY:?}"
+      - "HINDSIGHT_API_LLM_MODEL=${HINDSIGHT_LLM_MODEL:?}"
+      - "HINDSIGHT_API_LLM_REASONING_EFFORT=${HINDSIGHT_API_LLM_REASONING_EFFORT:?}"
+      - "HINDSIGHT_API_LLM_TIMEOUT=${HINDSIGHT_API_LLM_TIMEOUT:?}"
+      - "HINDSIGHT_API_LLM_BASE_URL=${HINDSIGHT_LLM_BASE_URL:?}"
+      - "HINDSIGHT_API_EMBEDDINGS_PROVIDER=${HINDSIGHT_EMBEDDINGS_PROVIDER:?}"
+      - "HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL=${HINDSIGHT_EMBEDDINGS_LOCAL_MODEL:?}"
+      - "HINDSIGHT_API_RERANKER_PROVIDER=${HINDSIGHT_RERANKER_PROVIDER:?}"
+      - "HINDSIGHT_API_RERANKER_LOCAL_MODEL=${HINDSIGHT_RERANKER_LOCAL_MODEL:?}"
+      - "HINDSIGHT_API_WORKER_ID=${HINDSIGHT_API_WORKER_ID:?}"
+      - "HINDSIGHT_API_TENANT_API_KEY=${HINDSIGHT_TENANT_API_KEY:?}"
+
+  control-plane:
+    image: "${HINDSIGHT_CONTROL_PLANE_IMAGE:?}"
+    container_name: hindsight-control-plane
+    restart: "no"
+    depends_on:
+      - api
+    ports:
+      - "${HINDSIGHT_BIND_IP:?}:${HINDSIGHT_UI_PORT:?}:9999"
+    environment:
+      - "HINDSIGHT_CP_DATAPLANE_API_URL=http://api:8888"
+      - "HINDSIGHT_CP_ACCESS_KEY=${HINDSIGHT_TENANT_API_KEY:?}"
+
+volumes:
+  hindsight-data:
+    name: hindsight-data
+  hindsight-models:
+    name: hindsight-models

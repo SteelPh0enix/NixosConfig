@@ -15,6 +15,7 @@
     ./ci-gateway.nix
     ./llama-server-vulkan/llama-server-vulkan.nix
     ./llama-server-rocm/llama-server-rocm.nix
+    ./hindsight/hindsight.nix
     ./llama-logs/llama-logs.nix
     ./gufo.nix
     ./crucible.nix

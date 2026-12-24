@@ -19,6 +19,8 @@ rec {
   # module-fixed ports (Jellyfin 8096/8920, wsdd 5357/3702) stay with their modules.
   llmPort = 51536;
   llamaLogsPort = 51580;
+  hindsightPort = 51581;
+  hindsightUiPort = 51582;
   # Loopback-only hop from gufo-auth to gufo; never opened in the firewall.
   gufoUpstreamPort = 51537;
   forgejoPort = 6969;

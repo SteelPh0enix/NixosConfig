@@ -134,7 +134,10 @@ in
       plan.defaultOnStartup = false;
       plan.autosave = false;
 
-      memory.backend = "off";
+      memory.backend = "hindsight";
+      # One shared bank tagged per project; untagged (global) memories still recall.
+      hindsight.apiUrl = "http://${settings.forgejoDomain}:${toString settings.hindsightPort}";
+      hindsight.scoping = "per-project-tagged";
 
       # The interceptor blocks shell calls that a dedicated tool covers, and names the tool.
       bashInterceptor.enabled = true;
@@ -172,6 +175,20 @@ in
     OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=none
     PI_AUTO_QA=0
     PI_SPOTLIGHT_EXPERIMENT=0
+  '';
+
+  # The Hindsight tenant key reaches omp through its .env, never through Nix: read the
+  # secret file at activation and replace the home-manager symlink with a private file.
+  home.activation.hindsightToken = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    if [ -f "${settings.hindsightApiKeyFile}" ]; then
+      env_file="$HOME/${agentDir}/.env"
+      tmp="$(mktemp)"
+      grep -v '^HINDSIGHT_API_TOKEN=' "$env_file" > "$tmp" || true
+      printf 'HINDSIGHT_API_TOKEN=%s\n' "$(cat "${settings.hindsightApiKeyFile}")" >> "$tmp"
+      rm -f "$env_file"
+      install -m 600 "$tmp" "$env_file"
+      rm -f "$tmp"
+    fi
   '';
 
   # Stop the Codex client-version npm lookup; we do not use Codex. Bump with omp.

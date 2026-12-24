@@ -14,6 +14,8 @@
       settings.docsPort # Docs (caddy)
       settings.llmPort
       settings.llamaLogsPort
+      settings.hindsightPort # Hindsight API
+      settings.hindsightUiPort # Hindsight control plane
     ];
     allowedUDPPorts = [ 53 ];
     extraCommands = "iptables -t raw -A OUTPUT -p udp -m udp --dport 137 -j CT --helper netbios-ns";

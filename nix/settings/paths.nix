@@ -15,5 +15,6 @@ rec {
   nas2Path = "/mnt/NAS2";
 
   llmApiKeyFile = "${repoPath}/secrets/llama-strix-api-key";
+  hindsightApiKeyFile = "${repoPath}/secrets/hindsight-api-key";
   ciRunnerTokenFile = "${repoPath}/secrets/ci-runner-token";
 }
