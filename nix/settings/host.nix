@@ -13,4 +13,5 @@ rec {
   llmHost = "0.0.0.0";
   llmPort = 51536;
   llamaLogsPort = 51580;
+  hindsightPort = 51581; # on the framework box
 }
