@@ -21,6 +21,7 @@ let
       servedModel,
       statePath,
       context,
+      streams,
       lookup,
       prefill,
     }:
@@ -33,7 +34,7 @@ let
         --port ${toString settings.llmPort} \
         --model-id ${lib.escapeShellArg servedModel} \
         --api-key-file "$STATE_DIRECTORY/api-key" \
-        --streams ${toString settings.crucibleStreams} \
+        --streams ${toString streams} \
         --ctx ${toString context} \
         --lookup ${toString lookup} \
         --prefill ${toString prefill} \
@@ -71,6 +72,7 @@ let
       servedModel,
       statePath,
       context,
+      streams ? settings.crucibleStreams,
       lookup ? 7,
       prefill ? 4096,
       extraEnvironment ? { },
@@ -85,6 +87,7 @@ let
           servedModel
           statePath
           context
+          streams
           lookup
           prefill
           ;
@@ -226,6 +229,7 @@ in
     servedModel = settings.crucibleMistralServedModelName;
     statePath = settings.crucibleMistralStatePath;
     context = settings.crucibleMistralContext;
+    streams = settings.crucibleMistralStreams;
     lookup = settings.crucibleMistralLookup;
     prefill = 16;
   };

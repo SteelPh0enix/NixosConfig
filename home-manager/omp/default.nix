@@ -10,6 +10,11 @@
 }:
 let
   agentDir = ".omp/agent";
+  defaultModel = "framework/Mistral 5 Nano";
+  fallbackModels = [
+    "framework/Qwen 3.8 Flash Next"
+    "framework/Qwen 4 35B A3B"
+  ];
   ompBin = "${omp.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/omp";
 in
 {
@@ -22,33 +27,25 @@ in
     # /settings reverts to one of these on the next switch.
     settings = {
       defaultThinkingLevel = "xhigh";
-      modelRoles.default = "framework/Qwen 3.8 Flash Next";
-      # Subagents run on the same engine - it is the only model.
-      modelRoles.task = "framework/Qwen 3.8 Flash Next";
-      # Vision (?q= image questions) stays on the box. The framework server holds
-      # one of the two Qwen units at a time; the role names the boot-default engine
-      # and the chain below names the other, so whichever is loaded answers.
-      modelRoles.vision = "framework/Qwen 3.8 Flash Next";
+      modelRoles.default = defaultModel;
+      modelRoles.task = defaultModel;
+      modelRoles.vision = defaultModel;
       advisor.enabled = false;
       modelRoles.web = "web/searxng";
       searxng.endpoint = "http://${settings.searchDomain}:${toString settings.searxngPort}";
       exa.enabled = false;
       # Empty chains keep every role on this box; an explicitly named selector can still reach
       # a cloud model.
-      retry.fallbackChains.default = [ ];
+      retry.fallbackChains.default = fallbackModels;
       retry.fallbackChains.smol = [ ];
-      retry.fallbackChains.task = [ ];
+      retry.fallbackChains.task = fallbackModels;
       retry.fallbackChains.tiny = [ ];
       retry.fallbackChains.slow = [ ];
       retry.fallbackChains.plan = [ ];
       retry.fallbackChains.commit = [ ];
       retry.fallbackChains.memory = [ ];
       retry.fallbackChains.widget = [ ];
-      # Both framework models: the walk stays on this box when a unit is down.
-      retry.fallbackChains.vision = [
-        "framework/Qwen 4 35B A3B"
-        "framework/Mistral 5 Nano"
-      ];
+      retry.fallbackChains.vision = fallbackModels;
       retry.fallbackChains.judge = [ ];
       retry.fallbackChains.web = [ ];
       images.describeForTextModels = false;
