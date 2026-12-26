@@ -263,11 +263,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798081427,
-        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
+        "lastModified": 1798249372,
+        "narHash": "sha256-yM6W4sQ/zq3zhPxuGWHf+3YWEmdH2kLDiOzrBLToFt4=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
+        "rev": "b6cc56a63aff4bbf35f9b147820d3ff55a4acdce",
         "type": "github"
       },
       "original": {
@@ -283,7 +283,7 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1798219146,
+        "lastModified": 1798294207,
         "narHash": "sha256-2FGeb6C77DnGl7Vyr39xux6Ogmss45smvNkr857tK2E=",
         "path": "/home/steelph0enix/llama.cpp",
         "type": "path"
@@ -530,11 +530,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64_2"
       },
       "locked": {
-        "lastModified": 1797890021,
-        "narHash": "sha256-mpYCgSricM4sIPjjlb88CszuQAwZXpFoWERLAKnA3MI=",
+        "lastModified": 1798223198,
+        "narHash": "sha256-ivbJVyL22LtbPofPM7DuOa0G54Vq6iHL6gAtwnRBVfk=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "968e93846beaa5c881d32ed95dd8b7be072e323f",
+        "rev": "145f6b3a1f9239e82e587ad60a17290227ae1b55",
         "type": "github"
       },
       "original": {
