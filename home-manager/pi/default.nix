@@ -12,8 +12,8 @@ let
   agentDir = ".pi/agent";
 
   piSettings = {
-    defaultProvider = "framework";
-    defaultModel = "Qwen 3.8 Flash Next";
+    defaultProvider = "framework-mistral";
+    defaultModel = "Mistral 5 Nano";
     # xhigh where the preset has a rung for it; a model that maps xhigh to null sends no effort.
     defaultThinkingLevel = "xhigh";
     theme = "noctalia";

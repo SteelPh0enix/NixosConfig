@@ -1,48 +1,48 @@
 {
   "subagents": {
     "coder": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Implement or fix code in the working tree: reads, edits, runs builds and tests. Say what to change and how to verify it. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
+      "provider": "framework-mistral",
+      "model": "Mistral 5 Nano",
+      "description": "Implement or fix code in the working tree: reads, edits, runs builds and tests. Say what to change and how to verify it. mistral-nano, 2 slots - the main agent sits on one, so two tasks run beside it.",
       "prompt": "subagents/coder.md",
       "tools": ["read", "bash", "edit", "write", "codemode"],
       "groups": ["framework"]
     },
     "reviewer": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Review a diff or audit files and report findings; no edit/write, but it can read upstream docs on the web. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
+      "provider": "framework-mistral",
+      "model": "Mistral 5 Nano",
+      "description": "Review a diff or audit files and report findings; no edit/write, but it can read upstream docs on the web. mistral-nano, 2 slots - the main agent sits on one, so two tasks run beside it.",
       "prompt": "subagents/reviewer.md",
       "tools": ["read", "bash", "web_search", "web_fetch", "codemode"],
       "groups": ["framework"]
     },
     "researcher": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Investigate a question against the web, upstream docs or local files. Report what was found with sources. Read-only by convention. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
+      "provider": "framework-mistral",
+      "model": "Mistral 5 Nano",
+      "description": "Investigate a question against the web, upstream docs or local files. Report what was found with sources. Read-only by convention. mistral-nano, 2 slots - the main agent sits on one, so two tasks run beside it.",
       "prompt": "subagents/researcher.md",
       "tools": ["read", "bash", "web_search", "web_fetch", "web_interact", "codemode"],
       "groups": ["framework"]
     },
     "assistant": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Generic helper with the main agent's whole tool set, for when no narrower subagent fits. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
+      "provider": "framework-mistral",
+      "model": "Mistral 5 Nano",
+      "description": "Generic helper with the main agent's whole tool set, for when no narrower subagent fits. mistral-nano, 2 slots - the main agent sits on one, so two tasks run beside it.",
       "prompt": "subagents/assistant.md",
       "groups": ["framework"]
     },
     "Denji": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Mechanical work on a change that is already fully specified: renames, formatting, dependency churn, grepping, triaging logs. Spell out every step and say when to stop, then verify its report against the tree. No repo AGENTS.md reaches it, so name the commands to run. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
+      "provider": "framework-mistral",
+      "model": "Mistral 5 Nano",
+      "description": "Mechanical work on a change that is already fully specified: renames, formatting, dependency churn, grepping, triaging logs. Spell out every step and say when to stop, then verify its report against the tree. No repo AGENTS.md reaches it, so name the commands to run. mistral-nano, 2 slots - the main agent sits on one, so two tasks run beside it.",
       "prompt": "subagents/worker.md",
       "tools": ["read", "bash", "edit", "write", "codemode"],
       "groups": ["framework"]
     },
     "summarizer": {
-      "provider": "framework",
-      "model": "Qwen 3.8 Flash Next",
-      "description": "Digest what does not fit in the main context - build logs, dumps, long transcripts, whole directories - and report the short version with the parts that matter quoted. No repo AGENTS.md reaches it. qwen-next, 2 slots - the main agent sits on one, so one task runs beside it.",
+      "provider": "framework-mistral",
+      "model": "Mistral 5 Nano",
+      "description": "Digest what does not fit in the main context - build logs, dumps, long transcripts, whole directories - and report the short version with the parts that matter quoted. No repo AGENTS.md reaches it. mistral-nano, 2 slots - the main agent sits on one, so two tasks run beside it.",
       "prompt": "subagents/summarizer.md",
       "tools": ["read", "bash", "codemode"],
       "groups": ["framework"]
@@ -52,6 +52,6 @@
     "framework": 1
   },
   "slots": {
-    "framework/Qwen 3.8 Flash Next": 2
+    "framework-mistral/Mistral 5 Nano": 2
   }
 }
