@@ -50,14 +50,11 @@
   # The model id pi and omp pin for the framework endpoint while Qwen4 is up.
   crucibleQwen4ServedModelName = "Qwen 4 35B A3B";
   crucibleMistralContext = 262144 * 4;
+  crucibleMistralStreams = 3;
   crucibleMistralLookup = 0;
   crucibleMistralModelPath = "${crucibleHomePath}/models/mistral/5-Nano/NemoChonk-4.41bpw";
   crucibleMistralStatePath = "${crucibleHomePath}/crucible-mistral-states";
   crucibleMistralServedModelName = "Mistral 5 Nano";
 
-  # Parallel sessions each Crucible unit serves at once (`--streams`). Measured 2026-11-25 with both
-  # Flash-Next slots full (~250k tokens each): GTT peak 94.7 of 124 GiB, no OOM, so 2 fits; the
-  # 2026-11-15 OOM was a second slot on top of GTT a killed predecessor still held. Flash-Next is the
-  # tight one, Qwen4's pack and KV are smaller. Upstream measured 4, but 3 would not fit.
   crucibleStreams = 2;
 }
