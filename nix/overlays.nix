@@ -9,4 +9,5 @@ inputs: [
   })
   (import ./overlays/ltrace.nix)
   (import ./overlays/pymediainfo.nix)
+  (import ./overlays/quodlibet.nix)
 ]
