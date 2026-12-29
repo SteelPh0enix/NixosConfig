@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   imports = [
     ./dev.nix
@@ -50,8 +50,9 @@
 
   programs.obs-studio = {
     enable = true;
-    # No virtual camera: v4l2loopback's depmod maps collide with the kernel's (nixpkgs#576406).
+    enableVirtualCamera = true;
     plugins = [
+      pkgs.obs-studio-plugins.obs-backgroundremoval
       pkgs.obs-studio-plugins.waveform
       pkgs.obs-studio-plugins.obs-vnc
       pkgs.obs-studio-plugins.obs-vkcapture
@@ -63,6 +64,10 @@
       pkgs.obs-studio-plugins.obs-gstreamer
     ];
   };
+
+  boot.extraModprobeConfig = lib.mkForce ''
+    options v4l2loopback devices=1 card_label="OBS Virtual Camera" exclusive_caps=1
+  '';
 
   programs.wireshark = {
     enable = true;
