@@ -112,6 +112,54 @@
             "supportsLongCacheRetention": false,
             "thinkingFormat": "qwen"
           }
+        },
+        {
+          "id": "LFM 3 1.7B",
+          "name": "lfm3",
+          "contextWindow": 262144,
+          "reasoning": true,
+          "maxTokens": 32768,
+          "input": ["text"],
+          "compat": {
+            "supportsStore": false,
+            "supportsDeveloperRole": false,
+            "supportsLongCacheRetention": false,
+            "supportsStrictMode": false,
+            "supportsUsageInStreaming": true,
+            "maxTokensField": "max_tokens",
+            "thinkingFormat": "chat-template",
+            "chatTemplateKwargs": {
+              "enable_thinking": {
+                "$var": "thinking.enabled"
+              },
+              "preserve_thinking": true
+            },
+            "supportsReasoningEffort": false
+          }
+        },
+        {
+          "id": "LFM 3 VL 2B",
+          "name": "lfm3-vl",
+          "contextWindow": 128000,
+          "reasoning": true,
+          "maxTokens": 32768,
+          "input": ["text", "image"],
+          "compat": {
+            "supportsStore": false,
+            "supportsDeveloperRole": false,
+            "supportsLongCacheRetention": false,
+            "supportsStrictMode": false,
+            "supportsUsageInStreaming": true,
+            "maxTokensField": "max_tokens",
+            "thinkingFormat": "chat-template",
+            "chatTemplateKwargs": {
+              "enable_thinking": {
+                "$var": "thinking.enabled"
+              },
+              "preserve_thinking": true
+            },
+            "supportsReasoningEffort": false
+          }
         }
       ]
     }
