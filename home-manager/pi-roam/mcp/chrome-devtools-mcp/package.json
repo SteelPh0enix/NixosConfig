@@ -1,0 +1,34 @@
+{
+  "name": "chrome-devtools-mcp",
+  "version": "1.17.0",
+  "description": "MCP server for Chrome DevTools",
+  "type": "module",
+  "bin": {
+    "chrome-devtools-mcp": "./out/Default/gen/src/bin/chrome-devtools-mcp.js",
+    "chrome-devtools": "./out/Default/gen/src/bin/chrome-devtools.js"
+  },
+  "main": "./out/Default/gen/src/index.js",
+  "files": [
+    "out/Default/gen/src",
+    "LICENSE",
+    "skills",
+    "!**/*.tsbuildinfo",
+    "!**/*.js.map",
+    "!**/*.ts",
+    "!**/*-tsconfig*.json",
+    "!**/*.meta.json",
+    "!**/*.stamp",
+    "!**/*.d"
+  ],
+  "repository": "ChromeDevTools/chrome-devtools-mcp",
+  "author": "Google LLC",
+  "license": "BSD-3-Clause",
+  "bugs": {
+    "url": "https://issues.chromium.org/issues?q=componentid:2369434"
+  },
+  "homepage": "https://github.com/ChromeDevTools/chrome-devtools-mcp#readme",
+  "mcpName": "io.github.ChromeDevTools/chrome-devtools-mcp",
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=23"
+  }
+}

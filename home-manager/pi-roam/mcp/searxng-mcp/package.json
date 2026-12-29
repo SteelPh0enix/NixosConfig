@@ -1,0 +1,24 @@
+{
+  "name": "searxng-mcp",
+  "version": "1.1.0",
+  "description": "Turn your SearXNG instance into a powerful search engine for AI using MCP.",
+  "main": "dist/main.js",
+  "type": "module",
+  "license": "GPL-2.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/9Ninety/SearXNG-MCP.git"
+  },
+  "bin": {
+    "searxng-mcp": "dist/main.js"
+  },
+  "files": [
+    "./dist",
+    "./bun.lockb"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "node-html-parser": "^9.0.0",
+    "zod": "^4.4.3"
+  }
+}
