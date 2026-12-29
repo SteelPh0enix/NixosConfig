@@ -65,3 +65,21 @@ providers:
           mode: effort
           # what Qwen4's template names; it also takes off, which omp reaches through the off level
           efforts: [low, high, xhigh]
+      # LFM3's template has enable_thinking + preserve_thinking and no effort variable. The provider's
+      # qwen-chat-template path drives enable_thinking; disable the effort kwarg for these models.
+      - id: "LFM 3 1.7B"
+        contextWindow: 262144
+        maxTokens: 32768
+        reasoning: true
+        input: [text]
+        compat:
+          qwenTemplateReasoningEffort: false
+          supportsReasoningEffort: false
+      - id: "LFM 3 VL 2B"
+        contextWindow: 128000
+        maxTokens: 32768
+        reasoning: true
+        input: [text, image]
+        compat:
+          qwenTemplateReasoningEffort: false
+          supportsReasoningEffort: false
