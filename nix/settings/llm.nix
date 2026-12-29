@@ -47,7 +47,7 @@
   # The model id pi and omp pin for the framework endpoint while Qwen4 is up.
   crucibleQwen4ServedModelName = "Qwen 4 35B A3B";
   crucibleMistralContext = 262144 * 4;
-  crucibleMistralStreams = 3;
+  crucibleMistralStreams = 2;
   crucibleMistralLookup = 0;
   crucibleMistralModelPath = "${crucibleHomePath}/models/mistral/5-Nano/NemoChonk-4.41bpw";
   crucibleMistralStatePath = "${crucibleHomePath}/crucible-mistral-states";

@@ -24,6 +24,7 @@ let
       streams,
       lookup,
       prefill,
+      conversationCacheMib,
     }:
     pkgs.writeShellScript "${name}-serve" ''
       set -euo pipefail
@@ -38,7 +39,7 @@ let
         --ctx ${toString context} \
         --lookup ${toString lookup} \
         --prefill ${toString prefill} \
-        --conversation-cache-mib 6144 \
+        --conversation-cache-mib ${toString conversationCacheMib} \
         --host-reserve-mib 15360 \
         --state-dir ${lib.escapeShellArg statePath} \
         --state-disk-gib 200 \
@@ -74,6 +75,8 @@ let
       streams ? settings.crucibleStreams,
       lookup ? 7,
       prefill ? 4096,
+      conversationCacheMib ? 6144,
+      memoryHigh ? "18G",
       extraEnvironment ? { },
     }:
     let
@@ -89,6 +92,7 @@ let
           streams
           lookup
           prefill
+          conversationCacheMib
           ;
       };
     in
@@ -135,9 +139,9 @@ let
 
         # Only the host half is in the cgroup: weights and sessions are GTT charged to no unit.
         # The UMA fit check reads memory.max as the whole budget, weights included (Flash-Next
-        # needs 92.2 GiB, Mistral 81.8 GiB), so the hard max must sit above that. The 6 GiB cache
-        # saves only above a 15 GiB reserve; 18G memory.high remains the host throttle.
-        MemoryHigh = "18G";
+        # needs 92.2 GiB, Mistral 81.8 GiB), so the hard max must sit above that. The default
+        # 6 GiB cache saves only above a 15 GiB reserve; 18G memory.high is the default throttle.
+        MemoryHigh = memoryHigh;
         MemoryMax = "100G";
         MemorySwapMax = "0";
 
@@ -231,5 +235,7 @@ in
     streams = settings.crucibleMistralStreams;
     lookup = settings.crucibleMistralLookup;
     prefill = 16;
+    conversationCacheMib = 12288;
+    memoryHigh = "30G";
   };
 }
