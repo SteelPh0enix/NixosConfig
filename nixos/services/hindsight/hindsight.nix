@@ -72,7 +72,7 @@ in
       # 60s to hand claimed tasks back before the container is SIGKILLed.
       ExecStop = "${pkgs.docker}/bin/docker compose -p hindsight -f ${compose} down --remove-orphans --timeout 75";
       LoadCredential = [
-        "llm-api-key:${settings.llmApiKeyFile}"
+        "llm-api-key:${settings.llmApiKeysDir}/hindsight"
         "hindsight-api-key:${settings.hindsightApiKeyFile}"
       ];
       StateDirectory = "hindsight";

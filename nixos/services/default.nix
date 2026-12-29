@@ -13,6 +13,7 @@
     ./ci-runner.nix
     ./ci-network.nix
     ./ci-gateway.nix
+    ./llm-gateway/llm-gateway.nix
     ./llama-server-vulkan/llama-server-vulkan.nix
     ./llama-server-rocm/llama-server-rocm.nix
     ./hindsight/hindsight.nix

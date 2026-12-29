@@ -25,9 +25,9 @@ services:
         soft: -1
         hard: -1
 
-    # Published instead of host networking (see the header).
+    # Published on loopback instead of host networking (see the header); llm-gateway owns llmPort.
     ports:
-      - "${STRIX_PORT:?}:${STRIX_INTERNAL_PORT:?}"
+      - "127.0.0.1:${STRIX_PORT:?}:${STRIX_INTERNAL_PORT:?}"
 
     # bash + /dev/tcp only: the image has no curl. In preset mode the router is ready before a
     # model is loaded.

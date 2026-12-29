@@ -1,15 +1,12 @@
 { llamaModelsPath, crucibleHomePath }:
 {
-  # The units that share llmPort; they conflict, so only one is up at a time. Each engine names the
-  # units it needs: gufo is unreachable without the caddy front door that owns llmPort.
+  # The units that share llmUpstreamPort behind llm-gateway; they conflict, so only one is up
+  # at a time. Each engine names any extra units it needs.
   llmEngineUnits = {
     crucible = [ "crucible" ];
     crucible-qwen4 = [ "crucible-qwen4" ];
     crucible-mistral = [ "crucible-mistral" ];
-    gufo = [
-      "gufo-auth"
-      "gufo"
-    ];
+    gufo = [ "gufo" ];
     llama-server-rocm = [ "llama-server-rocm" ];
     llama-server-vulkan = [ "llama-server-vulkan" ];
   };
@@ -36,8 +33,8 @@
   llamaRocmContainerPort = 44444;
 
   # Crucible's packs and the conversation caches they spill to, all under its own home (see
-  # paths.nix) because the engine runs as `llm`. The units conflict and share llmPort, so the
-  # pack that is not loaded just waits on disk.
+  # paths.nix) because the engine runs as `llm`. The units conflict and share llmUpstreamPort
+  # behind llm-gateway, so the pack that is not loaded just waits on disk.
   crucibleModelPath = "${crucibleHomePath}/models/qwen/3.8-Flash-Next/EXL3-4.05bpw_h6_ng6";
   crucibleStatePath = "${crucibleHomePath}/crucible-states";
   # The model id pi and omp pin for the framework endpoint while this unit is up.

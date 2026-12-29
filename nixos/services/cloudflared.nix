@@ -5,8 +5,9 @@
   ...
 }:
 let
-  # The engines bind IPv4 explicitly (`--host`); `localhost` would be a coin toss against ::1.
-  router = "http://${settings.llmHost}:${toString settings.llmPort}";
+  # The gateway binds IPv4 explicitly; 127.0.0.1 avoids a localhost ::1 coin toss and keeps
+  # tunnel traffic on loopback for real-IP logging.
+  router = "http://127.0.0.1:${toString settings.llmPort}";
 
   # cloudflared resolves the edge once at startup and exits if DNS is not ready yet.
   dnsGate = {

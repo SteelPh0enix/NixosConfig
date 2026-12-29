@@ -1,6 +1,6 @@
-# Gufo serves Qwen3.8-Flash-Next on loopback; gufo-auth owns `llmPort` and checks the Bearer
-# key. Both units boot together when `settings.defaultLlmEngine` names gufo, and conflict with
-# the other engines.
+# Gufo serves Qwen3.8-Flash-Next on loopback behind llm-gateway, which owns `llmPort` and checks
+# the Bearer key. Gufo boots when `settings.defaultLlmEngine` names gufo, and conflicts with the
+# other engines.
 {
   pkgs,
   lib,
@@ -11,8 +11,8 @@ let
   gufoServe = pkgs.writeShellScript "gufo-serve" ''
     set -euo pipefail
     exec ${lib.getExe pkgs.gufo} serve \
-      --host 127.0.0.1 \
-      --port ${toString settings.gufoUpstreamPort} \
+      --host ${settings.llmUpstreamHost} \
+      --port ${toString settings.llmUpstreamPort} \
       llm \
       --model ${settings.gufoModelPath} \
       --speculative mtp \
@@ -23,43 +23,10 @@ let
       --stall-timeout-ms ${toString settings.gufoStallTimeoutMs} \
       --served-model-name ${lib.escapeShellArg settings.gufoServedModelName}
   '';
-
-  # The key stays off the command line: systemd passes it as a credential and the Caddyfile
-  # expands it at load time.
-  gufoAuthServe = pkgs.writeShellScript "gufo-auth-serve" ''
-    set -euo pipefail
-    LLM_API_KEY="$(cat "$CREDENTIALS_DIRECTORY/api-key")"
-    export LLM_API_KEY
-    exec ${lib.getExe pkgs.caddy} run --config ${caddyfile} --adapter caddyfile
-  '';
-
-  caddyfile = pkgs.writeText "gufo-auth-Caddyfile" ''
-    {
-      admin off
-      auto_https off
-    }
-
-    :${toString settings.llmPort} {
-      # Browsers send credentials only after the CORS preflight, which gufo answers itself.
-      @preflight method OPTIONS
-      @authed header Authorization "Bearer {$LLM_API_KEY}"
-
-      handle @preflight {
-        reverse_proxy 127.0.0.1:${toString settings.gufoUpstreamPort}
-      }
-      handle @authed {
-        reverse_proxy 127.0.0.1:${toString settings.gufoUpstreamPort}
-      }
-      # Same body as the llama.cpp engines.
-      handle {
-        respond `{"error":{"message":"Invalid API key","type":"authorization"}}` 401
-      }
-    }
-  '';
 in
 {
   systemd.services.gufo = {
-    description = "Gufo engine, Qwen3.8-Flash-Next (127.0.0.1:${toString settings.gufoUpstreamPort}, behind gufo-auth on :${toString settings.llmPort})";
+    description = "Gufo engine, Qwen3.8-Flash-Next (${settings.llmUpstreamHost}:${toString settings.llmUpstreamPort}, behind llm-gateway on :${toString settings.llmPort})";
     documentation = [ "https://github.com/gufo-org/gufo" ];
     wantedBy = lib.optionals (settings.defaultLlmEngine == "gufo") [ "multi-user.target" ];
     # One engine at a time: a start stops the others first and orders that stop ahead of the
@@ -140,73 +107,6 @@ in
       ProtectProc = "invisible";
       SystemCallArchitectures = "native";
       MemoryDenyWriteExecute = false; # HIP JITs device code at runtime
-      UMask = "0077";
-    };
-  };
-
-  # gufo-auth owns llmPort when gufo was started by hand and conflicts with the other engines;
-  # gufo itself stays reachable only from loopback. A key rotation restarts this unit and leaves
-  # the weights loaded.
-  systemd.services.gufo-auth = {
-    description = "Authenticating caddy front door for gufo (${settings.llmHost}:${toString settings.llmPort})";
-    documentation = [ "https://caddyserver.com/docs/caddyfile" ];
-    wantedBy = lib.optionals (settings.defaultLlmEngine == "gufo") [ "multi-user.target" ];
-    after = [
-      "crucible.service"
-      "crucible-qwen4.service"
-      "crucible-mistral.service"
-      "llama-server-rocm.service"
-      "llama-server-vulkan.service"
-      "network-online.target"
-    ];
-    wants = [ "network-online.target" ];
-    conflicts = [
-      "crucible.service"
-      "crucible-qwen4.service"
-      "crucible-mistral.service"
-      "llama-server-rocm.service"
-      "llama-server-vulkan.service"
-    ];
-
-    serviceConfig = {
-      ExecStart = gufoAuthServe;
-      LoadCredential = "api-key:${settings.llmApiKeyFile}";
-
-      # caddy with `admin off` writes nothing; keep its XDG dirs inside the private /tmp anyway.
-      User = "llm";
-      Group = "llm";
-      Environment = [
-        "XDG_DATA_HOME=/tmp"
-        "XDG_CACHE_HOME=/tmp"
-      ];
-      Restart = "on-failure";
-      RestartSec = 5;
-
-      ProtectSystem = "strict";
-      ProtectHome = "read-only";
-      PrivateTmp = true;
-      PrivateIPC = true;
-      NoNewPrivileges = true;
-      CapabilityBoundingSet = "";
-      AmbientCapabilities = "";
-      # AF_NETLINK stays: libc getifaddrs() while opening the listener, same as gufo.
-      RestrictAddressFamilies = [
-        "AF_INET"
-        "AF_INET6"
-        "AF_NETLINK"
-        "AF_UNIX"
-      ];
-      RestrictNamespaces = true;
-      RestrictSUIDSGID = true;
-      RestrictRealtime = true;
-      LockPersonality = true;
-      ProtectKernelModules = true;
-      ProtectKernelTunables = true;
-      ProtectControlGroups = true;
-      ProtectProc = "invisible";
-      SystemCallArchitectures = "native";
-      # Nothing JITs here: caddy is Go, so deny write+execute outright.
-      MemoryDenyWriteExecute = true;
       UMask = "0077";
     };
   };

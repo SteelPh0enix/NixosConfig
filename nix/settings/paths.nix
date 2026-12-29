@@ -14,6 +14,8 @@ rec {
   nasPath = "/mnt/NAS";
   nas2Path = "/mnt/NAS2";
 
+  llmApiKeysDir = "${repoPath}/secrets/llm-api-keys";
+  # Engine-internal key: only llm-gateway sends it upstream.
   llmApiKeyFile = "${repoPath}/secrets/llama-strix-api-key";
   hindsightApiKeyFile = "${repoPath}/secrets/hindsight-api-key";
   ciRunnerTokenFile = "${repoPath}/secrets/ci-runner-token";

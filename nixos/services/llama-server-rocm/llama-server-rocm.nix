@@ -28,7 +28,7 @@ let
 in
 {
   systemd.services.llama-server-rocm = {
-    description = "llama.cpp router server, ROCm container (${settings.llmHost}:${toString settings.llmPort})";
+    description = "llama.cpp router server, ROCm container (${settings.llmUpstreamHost}:${toString settings.llmUpstreamPort})";
     documentation = [ "https://github.com/halo-box/strix-llama.cpp" ];
     wantedBy = lib.optionals (settings.defaultLlmEngine == "llama-server-rocm") [ "multi-user.target" ];
     # Conflicts= excludes the others; After= orders their stop ahead of this start.
@@ -38,7 +38,6 @@ in
       "crucible-mistral.service"
       "llama-server-vulkan.service"
       "gufo.service"
-      "gufo-auth.service"
       "network-online.target"
       "user@${uid}.service"
     ];
@@ -50,7 +49,6 @@ in
       "crucible-mistral.service"
       "llama-server-vulkan.service"
       "gufo.service"
-      "gufo-auth.service"
     ];
     path = [ pkgs.coreutils ];
 
@@ -58,7 +56,7 @@ in
       DOCKER_HOST = "unix:///run/user/${uid}/docker.sock";
       XDG_RUNTIME_DIR = "/run/user/${uid}";
       HOME = llm.home;
-      STRIX_PORT = toString settings.llmPort;
+      STRIX_PORT = toString settings.llmUpstreamPort;
       STRIX_IMAGE = settings.llamaRocmImage;
       STRIX_MODELS_PATH = settings.llamaModelsPath;
       STRIX_INTERNAL_PORT = toString settings.llamaRocmContainerPort;

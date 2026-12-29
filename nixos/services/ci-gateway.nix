@@ -85,7 +85,7 @@ in
     ];
     serviceConfig = {
       ExecStart = serve;
-      LoadCredential = "api-key:${settings.llmApiKeyFile}";
+      LoadCredential = "api-key:${settings.llmApiKeysDir}/ci";
 
       # caddy with `admin off` writes nothing; keep its XDG dirs in the private /tmp anyway.
       DynamicUser = true;

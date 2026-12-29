@@ -1,6 +1,6 @@
-# Crucible serves its packs on `llmPort` and checks the Bearer key itself. One unit per pack:
-# `settings.defaultLlmEngine` picks the one that boots, the others start by hand, and all of them
-# conflict with each other and with the other engines.
+# Crucible serves its packs on loopback behind llm-gateway, which owns `llmPort` and checks the
+# Bearer key. One unit per pack: `settings.defaultLlmEngine` picks the one that boots, the others
+# start by hand, and all of them conflict with each other and with the other engines.
 {
   pkgs,
   lib,
@@ -30,8 +30,8 @@ let
       exec ${pkgs.crucible}/bin/crucible-server \
         ${lib.escapeShellArg modelPath} \
         --engine ${enginePath} \
-        --host ${settings.llmHost} \
-        --port ${toString settings.llmPort} \
+        --host ${settings.llmUpstreamHost} \
+        --port ${toString settings.llmUpstreamPort} \
         --model-id ${lib.escapeShellArg servedModel} \
         --api-key-file "$STATE_DIRECTORY/api-key" \
         --streams ${toString streams} \
@@ -52,7 +52,6 @@ let
 
   otherEngines = [
     "gufo.service"
-    "gufo-auth.service"
     "llama-server-rocm.service"
     "llama-server-vulkan.service"
   ];
@@ -197,7 +196,7 @@ in
 
   systemd.services.crucible = mkUnit {
     name = "crucible";
-    description = "Crucible engine, Qwen3.8-Flash-Next EXL3 (${settings.llmHost}:${toString settings.llmPort})";
+    description = "Crucible engine, Qwen3.8-Flash-Next EXL3 (${settings.llmUpstreamHost}:${toString settings.llmUpstreamPort})";
     modelPath = settings.crucibleModelPath;
     enginePath = "${pkgs.crucible}/lib/crucible/libcrucible_flashnext.so";
     servedModel = settings.crucibleServedModelName;
@@ -213,7 +212,7 @@ in
 
   systemd.services.crucible-qwen4 = mkUnit {
     name = "crucible-qwen4";
-    description = "Crucible engine, Qwen4-35B-A3B EXL3 (${settings.llmHost}:${toString settings.llmPort})";
+    description = "Crucible engine, Qwen4-35B-A3B EXL3 (${settings.llmUpstreamHost}:${toString settings.llmUpstreamPort})";
     modelPath = settings.crucibleQwen4ModelPath;
     enginePath = "${pkgs.crucible}/lib/crucible/libcrucible_qwen4.so";
     servedModel = settings.crucibleQwen4ServedModelName;
@@ -223,7 +222,7 @@ in
 
   systemd.services.crucible-mistral = mkUnit {
     name = "crucible-mistral";
-    description = "Crucible engine, Mistral 5 Nano (${settings.llmHost}:${toString settings.llmPort})";
+    description = "Crucible engine, Mistral 5 Nano (${settings.llmUpstreamHost}:${toString settings.llmUpstreamPort})";
     modelPath = settings.crucibleMistralModelPath;
     enginePath = "${pkgs.crucible}/lib/crucible/libcrucible_nemochonk.so";
     servedModel = settings.crucibleMistralServedModelName;

@@ -3,7 +3,7 @@
     "framework": {
       "baseUrl": "http://steelph0enix.framework:51536/v1",
       "api": "openai-completions",
-      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llama-strix-api-key",
+      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llm-api-keys/steelph0enix",
       "models": [
         {
           "id": "Qwen 3.8 Flash Next",
@@ -32,7 +32,7 @@
     "framework-qwen4": {
       "baseUrl": "http://steelph0enix.framework:51536/v1",
       "api": "openai-completions",
-      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llama-strix-api-key",
+      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llm-api-keys/steelph0enix",
       "models": [
         {
           "id": "Qwen 4 35B A3B",
@@ -61,7 +61,7 @@
     "framework-mistral": {
       "baseUrl": "http://steelph0enix.framework:51536/v1",
       "api": "openai-completions",
-      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llama-strix-api-key",
+      "apiKey": "!cat /home/steelph0enix/nixos-config/secrets/llm-api-keys/steelph0enix",
       "models": [
         {
           "id": "Mistral 5 Nano",

@@ -8,9 +8,9 @@
 let
   args = [
     "--host"
-    settings.llmHost
+    settings.llmUpstreamHost
     "--port"
-    (toString settings.llmPort)
+    (toString settings.llmUpstreamPort)
     # /slots, /props, /metrics expose n_ctx, template caps and the loaded preset.
     "--slots"
     "--props"
@@ -26,7 +26,7 @@ let
 in
 {
   systemd.services.llama-server-vulkan = {
-    description = "llama.cpp router server, Vulkan (${settings.llmHost}:${toString settings.llmPort})";
+    description = "llama.cpp router server, Vulkan (${settings.llmUpstreamHost}:${toString settings.llmUpstreamPort})";
     documentation = [ "https://github.com/ggml-org/llama.cpp/tree/master/tools/server" ];
     wantedBy = lib.optionals (settings.defaultLlmEngine == "llama-server-vulkan") [
       "multi-user.target"
@@ -36,7 +36,6 @@ in
       "crucible.service"
       "crucible-qwen4.service"
       "crucible-mistral.service"
-      "gufo-auth.service"
       "gufo.service"
       "llama-server-rocm.service"
       "network-online.target"
@@ -46,7 +45,6 @@ in
       "crucible.service"
       "crucible-qwen4.service"
       "crucible-mistral.service"
-      "gufo-auth.service"
       "gufo.service"
       "llama-server-rocm.service"
     ];

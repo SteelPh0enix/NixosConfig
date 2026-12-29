@@ -14,6 +14,7 @@ rec {
 
   # Services bind every interface; the firewall decides who gets in.
   llmHost = "0.0.0.0";
+  llmUpstreamHost = "127.0.0.1";
 
   # Host-facing ports chosen by this config. Standard ports (53, 139, 445) and
   # module-fixed ports (Jellyfin 8096/8920, wsdd 5357/3702) stay with their modules.
@@ -21,8 +22,8 @@ rec {
   llamaLogsPort = 51580;
   hindsightPort = 51581;
   hindsightUiPort = 51582;
-  # Loopback-only hop from gufo-auth to gufo; never opened in the firewall.
-  gufoUpstreamPort = 51537;
+  # Loopback-only port that llm-gateway proxies llmPort to; never opened in the firewall.
+  llmUpstreamPort = 51537;
   forgejoPort = 6969;
   sshPort = 22137;
   adguardUiPort = 8123;
