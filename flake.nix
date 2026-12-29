@@ -80,15 +80,20 @@
             ./nixos/configuration.nix
             nix-index-database.nixosModules.nix-index
             home-manager.nixosModules.home-manager
-            {
-              home-manager.backupFileExtension = "hmgr.backup";
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = inputs // {
-                inherit settings;
-              };
-              home-manager.users.${settings.userName} = import ./home-manager/home.nix;
-            }
+            (
+              { pkgs, ... }:
+              {
+                home-manager.backupCommand = "${pkgs.writeShellScript "home-manager-backup" ''
+                  exec ${pkgs.coreutils}/bin/mv -- "$1" "$1.hmgr.backup.$(${pkgs.coreutils}/bin/date +%Y-%m-%d_%H-%M-%S)"
+                ''}";
+                home-manager.useGlobalPkgs = true;
+                home-manager.useUserPackages = true;
+                home-manager.extraSpecialArgs = inputs // {
+                  inherit settings;
+                };
+                home-manager.users.${settings.userName} = import ./home-manager/home.nix;
+              }
+            )
           ];
         };
       };
