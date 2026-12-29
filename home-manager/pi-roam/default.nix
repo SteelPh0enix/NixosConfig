@@ -1,4 +1,51 @@
 { pkgs, ... }:
+let
+  piRoam = pkgs.callPackage ./package.nix { };
+  mcp = pkgs.callPackage ./mcp.nix { };
+  env = "${pkgs.coreutils}/bin/env";
+
+  mcpConfig = {
+    mcpServers = {
+      searxng = {
+        command = env;
+        args = [
+          "SEARXNG_SERVER_URL=https://search.steelph0enix.dev/"
+          "SEARXNG_MODE=json"
+          "${mcp."searxng-mcp"}/bin/searxng-mcp"
+        ];
+      };
+      chrome = {
+        command = env;
+        args = [
+          "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1"
+          "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1"
+          "${mcp."chrome-devtools-mcp"}/bin/chrome-devtools-mcp"
+          "--headless"
+          "--isolated"
+          "--executablePath=${pkgs.ungoogled-chromium}/bin/chromium"
+          "--no-usage-statistics"
+          "--no-performance-crux"
+        ];
+      };
+      pdfvision = {
+        command = "${mcp.pdfvision}/bin/pdfvision";
+        args = [ "mcp" ];
+        # No cwd: Pi Roam starts stdio servers in its home folder.
+      };
+    };
+  };
+
+  mcpConfigFile = pkgs.writeText "pi-roam-mcp.json" (builtins.toJSON mcpConfig);
+in
 {
-  home.packages = [ (pkgs.callPackage ./package.nix { }) ];
+  home.packages = [
+    piRoam
+    mcp."searxng-mcp"
+    mcp."chrome-devtools-mcp"
+    mcp.pdfvision
+  ];
+
+  home.file = {
+    ".config/pi/server/default/mcp.json".source = mcpConfigFile;
+  };
 }
