@@ -98,8 +98,7 @@ in
       todo.midRunNudges = "off";
 
       task.showResolvedModelBadge = true;
-      # One subagent at a time on the engine's only slot, and no side request probing it.
-      task.maxConcurrency = 1;
+      task.maxConcurrency = 3;
       task.completionProbe = false;
       task.eager = "default";
       task.structured = true;
