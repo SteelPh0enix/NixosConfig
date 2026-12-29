@@ -19,6 +19,7 @@
     ./swaybg.nix
     ./nixvim
     ./pi
+    ./pi-roam
     ./omp
     ./theming.nix
     ./flashpoint.nix
