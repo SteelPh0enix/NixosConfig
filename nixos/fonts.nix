@@ -9,7 +9,7 @@
       corefonts
 
       nerd-fonts.symbols-only
-      nerd-fonts.monaspace
+      nerd-fonts.monaspice
       nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
     ];
