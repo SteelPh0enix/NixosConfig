@@ -464,6 +464,61 @@ in
           ${success "nix/overlays/crucible.nix rewritten (source and release bundle); rebuild with nh os switch."}
         '';
       };
+
+      piRoamUpdate = pkgs.writeShellApplication {
+        name = "pi-roam-update";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.curl
+          pkgs.git
+          pkgs.gnused
+          pkgs.jq
+          pkgs.nix
+        ];
+        meta.description = "Rewrite home-manager/pi-roam/package.nix to the newest Pi Roam build";
+        text = ''
+          file=${repoPath}/home-manager/pi-roam/package.nix
+          manifest=$(curl -fsSL https://dl.earendil.com/pi-roam/stable/manifest.json)
+          build=$(printf '%s' "$manifest" | jq -r '.build')
+          current=$(sed -n 's/^  build = "\(.*\)";$/\1/p' "$file" | head -n 1)
+
+          if [ "$build" = "$current" ]; then
+            printf '\033[1;34m%s\033[0m\n' "pi-roam-update: already at build $build"
+            exit 0
+          fi
+
+          build_file=$(printf '%s' "$manifest" | jq -r '.pieces["pi-roam"].file')
+          build_hash=$(printf '%s' "$manifest" | jq -r '.pieces["pi-roam"].sha256')
+          node_file=$(printf '%s' "$manifest" | jq -r '.pieces.node["linux-x64"].file')
+          node_hash=$(printf '%s' "$manifest" | jq -r '.pieces.node["linux-x64"].sha256')
+          pi_env_file=$(printf '%s' "$manifest" | jq -r '.pieces.piEnv["linux-x64"].file')
+          pi_env_hash=$(printf '%s' "$manifest" | jq -r '.pieces.piEnv["linux-x64"].sha256')
+
+          for value in "$build_file" "$node_file" "$pi_env_file"; do
+            if [ -z "$value" ] || [ "$value" = null ]; then
+              ${error "pi-roam-update: the manifest has no linux-x64 piece"}
+              exit 1
+            fi
+          done
+
+          rewrite_piece() {
+            block=$1
+            url=$2
+            sri=$(nix hash convert --hash-algo sha256 --to sri "$3")
+            sed -i "/^  $block = fetchurl {/,/^  };/ s|url = \"[^\"]*\";|url = \"$url\";|" "$file"
+            sed -i "/^  $block = fetchurl {/,/^  };/ s|hash = \"[^\"]*\";|hash = \"$sri\";|" "$file"
+          }
+
+          rewrite_piece buildTarball "https://dl.earendil.com/pi-roam/stable/files/$build_file" "$build_hash"
+          rewrite_piece nodeTarball "https://dl.earendil.com/pi-roam/stable/files/$node_file" "$node_hash"
+          rewrite_piece piEnvTarball "https://dl.earendil.com/pi-roam/stable/files/$pi_env_file" "$pi_env_hash"
+          sed -i "s|^  build = \"$current\";$|  build = \"$build\";|" "$file"
+
+          printf '\033[1;34m%s\033[0m\n' "pi-roam-update: package rewritten for build $build"
+          ${commitChanges "pi-roam bump" [ "home-manager/pi-roam/package.nix" ]}
+          ${success "home-manager/pi-roam/package.nix rewritten; rebuild with nh os switch."}
+        '';
+      };
     in
     [
       dockerHere
@@ -471,6 +526,7 @@ in
       llamaCppUpdate
       llamaRocmImageUpdate
       crucibleUpdate
+      piRoamUpdate
 
       (releaseUpdate {
         name = "omp-update";
@@ -512,14 +568,15 @@ in
       # Restarting AdGuard refreshes the filter lists: the preStart merge replaces the top-level
       # `filters`, wiping the `last_updated` stamps it would otherwise honour.
       (script "os-update"
-        "Update Crucible, omp, gufo, llama.cpp and the AdGuard filter lists, rebuild, commit flake.lock"
+        "Update Crucible, omp, gufo, Pi Roam, llama.cpp and the AdGuard filter lists, rebuild, commit flake.lock"
         ''
           ${info "=== Starting OS Update Sequence ==="}
           ${info "Updating Crucible..."}
           crucible-update
-          ${info "Updating omp and gufo to their newest releases..."}
+          ${info "Updating omp, gufo and Pi Roam to their newest releases..."}
           omp-update
           gufo-update
+          pi-roam-update
           llama-cpp-update
 
           ${info "Refreshing AdGuard Home filter lists..."}

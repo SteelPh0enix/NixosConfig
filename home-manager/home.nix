@@ -15,6 +15,7 @@
     ./nonfree-fonts.nix
     ./nixvim
     ./pi
+    ./pi-roam
     ./omp
   ];
 }
