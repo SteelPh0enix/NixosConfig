@@ -36,6 +36,17 @@ let
   };
 
   mcpConfigFile = pkgs.writeText "pi-roam-mcp.json" (builtins.toJSON mcpConfig);
+
+  # Pi Roam reads models.json from its own config folder, not ~/.pi/agent. Reuse the
+  # standalone pi catalog's PC provider, but leave the framework providers alone: the
+  # Pi Roam framework provider was made in the UI and importing another one would duplicate it.
+  piRoamModelsFile = pkgs.writeText "pi-roam-models.json" (
+    builtins.toJSON {
+      providers = {
+        "llama-pc" = (builtins.fromJSON (builtins.readFile ../pi/models.json)).providers."llama-pc";
+      };
+    }
+  );
 in
 {
   home.packages = [
@@ -47,5 +58,7 @@ in
 
   home.file = {
     ".config/pi/server/default/mcp.json".source = mcpConfigFile;
+    # Pi Roam's live-read provider catalog; the source remains in home-manager/pi/models.json.
+    ".config/pi/server/default/models.json".source = piRoamModelsFile;
   };
 }

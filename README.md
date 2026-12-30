@@ -104,10 +104,9 @@ store-owned config. Noctalia provides the lock screen, idle, polkit agent and sc
 
 ## pi
 
-pi, the coding agent, is configured with the rest of the user config: `home-manager/pi/` holds its
-settings, `models.json` (one provider: `framework` on the other machine),
-the prompt templates in `prompts/`, and its extensions — five directories, each documented as a
-`README.md` for use and an `AGENTS.md` for its internals:
+The standalone `pi` agent is configured with the rest of the user config: `home-manager/pi/` holds its
+settings, `models.json`, the prompt templates in `prompts/`, and its extensions — five directories, each
+documented as a `README.md` for use and an `AGENTS.md` for its internals:
 
 | extension | what it does |
 |---|---|
@@ -116,6 +115,11 @@ the prompt templates in `prompts/`, and its extensions — five directories, eac
 | [`searxng`](home-manager/pi/extensions/searxng/README.md) | `web_search` against the SearXNG instance on this box |
 | [`subagents`](home-manager/pi/extensions/subagents/README.md) | background subagents bound to named models, with concurrency limits |
 | [`webfetch`](home-manager/pi/extensions/webfetch/README.md) | `web_fetch` and `web_interact` through a local Chromium |
+
+Pi Roam reads its own live config at `~/.config/pi/server/default/models.json`. The
+`home-manager/pi-roam/default.nix` module generates it from the `llama-pc` entry in
+`home-manager/pi/models.json`, so the LFM 3 1.7B and LFM 3 VL 2B entries are managed by this repo too.
+The framework provider already created in Pi Roam's UI remains app-managed and is not duplicated.
 
 omp, a pi fork, sits beside it in `home-manager/omp/` and mirrors what the `framework-pc` branch
 carries: no pc-local model rows, so it reaches `steelph0enix.framework` only and its subagents queue
