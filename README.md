@@ -120,6 +120,8 @@ Pi Roam reads its own live config at `~/.config/pi/server/default/models.json`. 
 `home-manager/pi-roam/default.nix` module generates it from the `llama-pc` entry in
 `home-manager/pi/models.json`, so the LFM 3 1.7B and LFM 3 VL 2B entries are managed by this repo too.
 The framework provider already created in Pi Roam's UI remains app-managed and is not duplicated.
+Pi Roam's global prompt is `home-manager/pi-roam/GLOBAL_SYSTEM.md`, installed as
+`/home/steelph0enix/.config/pi/AGENTS.md`; it omits the standalone offline and codemode sections.
 
 omp, a pi fork, sits beside it in `home-manager/omp/` and mirrors what the `framework-pc` branch
 carries: no pc-local model rows, so it reaches `steelph0enix.framework` only and its subagents queue

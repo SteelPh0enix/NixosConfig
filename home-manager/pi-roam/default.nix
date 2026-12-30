@@ -57,6 +57,9 @@ in
   ];
 
   home.file = {
+    # Global prompt for every Pi Roam session; the standalone append file also has
+    # offline and codemode sections that do not belong here.
+    ".config/pi/AGENTS.md".source = ./GLOBAL_SYSTEM.md;
     ".config/pi/server/default/mcp.json".source = mcpConfigFile;
     # Pi Roam's live-read provider catalog; the source remains in home-manager/pi/models.json.
     ".config/pi/server/default/models.json".source = piRoamModelsFile;
