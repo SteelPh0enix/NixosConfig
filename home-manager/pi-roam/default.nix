@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  settings,
+  ...
+}:
 let
   piRoam = pkgs.callPackage ./package.nix { };
   mcp = pkgs.callPackage ./mcp.nix { };
@@ -77,4 +82,19 @@ in
   home.activation.piRoamConfigTrust = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     chmod g-w "$HOME/.config"
   '';
+
+  systemd.user.services.pi-roam = {
+    Unit = {
+      Description = "Pi Roam server";
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${lib.getExe piRoam} server --host 127.0.0.1 --port ${toString settings.piRoamPort} --public-host ${settings.frameworkDomain}";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install = {
+      WantedBy = [ "default.target" ];
+    };
+  };
 }

@@ -16,6 +16,7 @@
       settings.llamaLogsPort
       settings.hindsightPort # Hindsight API
       settings.hindsightUiPort # Hindsight control plane
+      443 # Pi Roam HTTPS (Caddy)
     ];
     allowedUDPPorts = [ 53 ];
     extraCommands = "iptables -t raw -A OUTPUT -p udp -m udp --dport 137 -j CT --helper netbios-ns";

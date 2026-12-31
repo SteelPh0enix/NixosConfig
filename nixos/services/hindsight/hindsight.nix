@@ -64,6 +64,7 @@ in
       HINDSIGHT_RERANKER_PROVIDER = settings.hindsightRerankerProvider;
       HINDSIGHT_RERANKER_LOCAL_MODEL = settings.hindsightRerankerLocalModel;
       HINDSIGHT_API_WORKER_ID = settings.hindsightWorkerId;
+      HINDSIGHT_API_TENANT_EXTENSION = "hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension";
     };
 
     serviceConfig = {

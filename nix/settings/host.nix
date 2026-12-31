@@ -4,7 +4,8 @@ rec {
   lanSubnet = "${lanPrefix}0/24";
 
   searchDomain = "search.framework";
-  forgejoDomain = "steelph0enix.framework";
+  frameworkDomain = "steelph0enix.framework";
+  forgejoDomain = frameworkDomain;
   publicDomain = "steelph0enix.dev";
   clankerHost = "clanker.${publicDomain}";
   searchHost = "search.${publicDomain}";
@@ -19,6 +20,7 @@ rec {
   # Host-facing ports chosen by this config. Standard ports (53, 139, 445) and
   # module-fixed ports (Jellyfin 8096/8920, wsdd 5357/3702) stay with their modules.
   llmPort = 51536;
+  piRoamPort = 8799;
   llamaLogsPort = 51580;
   hindsightPort = 51581;
   hindsightUiPort = 51582;

@@ -25,5 +25,6 @@
     ./searxng.nix
     ./samba.nix
     ./tailscale.nix
+    ./pi-roam.nix
   ];
 }
