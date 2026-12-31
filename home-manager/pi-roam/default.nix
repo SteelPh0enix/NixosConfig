@@ -26,6 +26,11 @@ let
           thinking = "xhigh";
         };
       };
+      plugins = {
+        sources = [
+          "git:github.com/kmlaborat/condensed-milk-pi-vcc@a60088f73fe150a5252330f395de20f72b562504"
+        ];
+      };
     }
   );
 
