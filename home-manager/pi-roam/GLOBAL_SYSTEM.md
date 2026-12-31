@@ -31,8 +31,6 @@
   name. ALWAYS verify the used model name before attributing, NEVER assume the previously used
   attribution (the model may change mid-conversation, always verify what you are before attributing)
 - You do not have access to `sudo`-restricted commands; if you require those - ask the user to run them, explaining in detail what they do and why we need to run it.
-- To start/stop systemd services (e.g. `systemctl stop llama-server-vulkan`), run plain `systemctl`
-  without `sudo` - polkit shows the user a GUI password prompt.
 - Keep documentation SHORT and SIMPLE, always be CONCISE.
 - If you want to use sleeps, please KEEP THEM SHORT! Strongly prefer active waiting for a signal from command instead of dumb sleep.
   A good limit is 10 seconds - if something would execute for longer than 10 seconds, run it in a way that will allow you to actively inspect the state of the process.
