@@ -1,8 +1,28 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   piRoam = pkgs.callPackage ./package.nix { };
   mcp = pkgs.callPackage ./mcp.nix { };
   env = "${pkgs.coreutils}/bin/env";
+  piModels = builtins.fromJSON (builtins.readFile ../pi/models.json);
+  frameworkModels = pkgs.writeText "pi-roam-models.json" (
+    builtins.toJSON {
+      providers = lib.filterAttrs (name: _: lib.hasPrefix "framework" name) piModels.providers;
+    }
+  );
+
+  piConfig = pkgs.writeText "pi-roam-pi.json" (
+    builtins.toJSON {
+      kinds = {
+        "pi.sessions.defaults".value.model = {
+          provider = {
+            thing = "pi.providers.compatible:framework-mistral";
+          };
+          model = "Mistral 5 Nano";
+          thinking = "xhigh";
+        };
+      };
+    }
+  );
 
   mcpConfig = {
     mcpServers = {
@@ -50,5 +70,11 @@ in
     # offline and codemode sections that do not belong here.
     ".config/pi/AGENTS.md".source = ./GLOBAL_SYSTEM.md;
     ".config/pi/server/default/mcp.json".source = mcpConfigFile;
+    ".config/pi/server/default/models.json".source = frameworkModels;
+    ".config/pi/server/default/pi.json".source = piConfig;
   };
+
+  home.activation.piRoamConfigTrust = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    chmod g-w "$HOME/.config"
+  '';
 }
